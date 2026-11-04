@@ -77,7 +77,7 @@ class MailTemplateForm extends ilPropertyFormGUI
             "subject"
         );
 
-        $placeHolderInfoList = array_map(fn (string $placeholderKey): string => "<li>"
+        $placeHolderInfoList = array_map(fn(string $placeholderKey): string => "<li>"
             . "<span style='font-weight: bolder'>$placeholderKey</span>"
             . ": "
             . $this->plugin->txt("config.mailTemplates.template.placeholders.$placeholderKey")
