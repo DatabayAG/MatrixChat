@@ -29,6 +29,7 @@ use ILIAS\Plugin\MatrixChat\Model\UserConfig;
 use ILIAS\Plugin\MatrixChat\Model\UserRoomAddQueue;
 use ILIAS\Plugin\MatrixChat\Repository\CourseSettingsRepository;
 use ILIAS\Plugin\MatrixChat\Repository\QueuedInvitesRepository;
+use ILIAS\Plugin\MatrixChat\Setup\DBUpdateSteps;
 use ILIAS\Plugin\MatrixChat\Utils\UiUtil;
 
 require_once __DIR__ . "/../vendor/autoload.php";
@@ -177,12 +178,6 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
             );
         }
         return $this->matrix_api;
-    }
-
-    protected function beforeUninstall(): bool
-    {
-        $this->settings->deleteAll();
-        return parent::beforeUninstall();
     }
 
     public function getPluginConfig(): PluginConfig
@@ -448,6 +443,28 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
             '',
             $cmd_class
         );
+    }
+
+    public function install(): void
+    {
+        (new DBUpdateSteps())->install($this->db);
+        parent::install();
+    }
+
+    public function update(): bool
+    {
+        //DbUpdateSteps should be executed before the parent update so potential exceptions result in no il_plugin db changes
+        (new DBUpdateSteps())->install($this->db);
+
+        return parent::update();
+    }
+
+    protected function beforeUninstall(): bool
+    {
+        $this->settings->deleteAll();
+        (new DBUpdateSteps())->uninstall($this->db);
+
+        return true;
     }
 
     public function getCronJobInstances(): array
