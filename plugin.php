@@ -17,10 +17,10 @@
 *********************************************************************/
 $id = "mcc";
 
-$version = "10.0.1";
+$version = "11.0.0";
 
-$ilias_min_version = "10";
-$ilias_max_version = "10.999";
+$ilias_min_version = "11";
+$ilias_max_version = "11.999";
 
 $responsible = "Marvin Beym";
 $responsible_mail = "mbeym@databay.de";

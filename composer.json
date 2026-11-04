@@ -16,7 +16,7 @@
     "classmap": ["./src"]
   },
   "require": {
-    "php": "^8.2 || ^8.3",
+    "php": "^8.3 || ^8.4",
     "symfony/http-client": "^5.4",
     "ext-json": "*",
     "mbeym/ilias-config-loader": "10.*",
