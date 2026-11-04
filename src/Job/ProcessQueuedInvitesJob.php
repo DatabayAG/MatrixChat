@@ -202,17 +202,15 @@ class ProcessQueuedInvitesJob extends CronJob
                             $matrix_user->getId(),
                             $space->getId()
                         ));
-                        $skipped++;
-                        continue;
-                    }
-
-                    //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
-                    if ($matrix_api->inviteUserToRoom($matrix_user, $space)) {
-                        $this->logger->info(sprintf(
-                            "Invited user '%s' to space '%s'",
-                            $matrix_user->getId(),
-                            $room->getId()
-                        ));
+                    } else {
+                        //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
+                        if ($matrix_api->inviteUserToRoom($matrix_user, $space)) {
+                            $this->logger->info(sprintf(
+                                "Invited user '%s' to space '%s'",
+                                $matrix_user->getId(),
+                                $space->getId()
+                            ));
+                        }
                     }
                 }
 
