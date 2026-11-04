@@ -27,10 +27,14 @@
     "roave/security-advisories": "dev-latest",
     "friendsofphp/php-cs-fixer": "^3.12",
     "captainhook/captainhook": "^5.10",
-    "rector/rector": "^2.2"
+    "rector/rector": "^2.2",
+    "captainhook/hook-installer": "^1.0"
   },
   "config": {
-    "classmap-authoritative": true
+    "classmap-authoritative": true,
+    "allow-plugins": {
+      "captainhook/hook-installer": true
+    }
   },
   "repositories": [
     {
