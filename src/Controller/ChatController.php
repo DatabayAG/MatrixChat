@@ -748,18 +748,24 @@ class ChatController extends BaseController
     {
         $term = $this->http_wrapper->query()->retrieve(
             "term",
-            $this->refinery->kindlyTo()->string()
+            $this->refinery->byTrying([
+                $this->refinery->kindlyTo()->string(),
+                 $this->refinery->always("")
+            ])
         );
+
         $autocomplete_items = [];
 
-        foreach ($this->matrix_api->getRooms($term, false, "m.space") as $room) {
-            if ($room->getId() === $this->plugin->getPluginConfig()->getMatrixSpaceId()) {
-                continue;
+        if ($term && $this->checkPermissionOnObject("write", false)) {
+            foreach ($this->matrix_api->getRooms($term, false, "m.space") as $room) {
+                if ($room->getId() === $this->plugin->getPluginConfig()->getMatrixSpaceId()) {
+                    continue;
+                }
+                $autocomplete_items[] = [
+                    "value" => $room->getId(),
+                    "label" => $room->getName() . " ({$room->getId()})"
+                ];
             }
-            $autocomplete_items[] = [
-                "value" => $room->getId(),
-                "label" => $room->getName() . " ({$room->getId()})"
-            ];
         }
 
         $this->http->saveResponse(

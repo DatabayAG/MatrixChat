@@ -100,16 +100,16 @@ abstract class BaseUserConfigController extends BaseController
         }
     }
 
-
-    protected function checkPermission(): void
+    public function checkPermission(bool $redirect_to_home_on_fail = true): bool
     {
-        if (
-            $this->user->isAnonymous()
-            || !$this->user->getActive()
-        ) {
+        $has_access = !$this->user->isAnonymous() && $this->user->getActive();
+
+        if (!$has_access && $redirect_to_home_on_fail) {
             $this->ui_util->sendFailure($this->lng->txt("permission_denied"));
             $this->plugin->redirectToHome();
         }
+
+        return $has_access;
     }
 
     public function processUserRoomAddQueue(ilObjUser $user): ?string
@@ -315,9 +315,6 @@ abstract class BaseUserConfigController extends BaseController
 
     public function ajaxCheckExternalAccount(): void
     {
-        $post = json_decode(file_get_contents("php://input"), true);
-
-        $matrix_user_id = $post["matrixUserId"] ?? null;
         $content = [
             "message" => [
                 "failure" => "",
@@ -326,6 +323,22 @@ abstract class BaseUserConfigController extends BaseController
             ],
             "result" => "success"
         ];
+
+        if (!$this->checkPermission(false)) {
+            $content["message"]["failure"] = $this->lng->txt("permission_denied");
+            $response = $this->http->response()->withBody(Streams::ofString(json_encode(
+                $content,
+                JSON_THROW_ON_ERROR
+            )));
+            $this->http->saveResponse($response);
+            $this->http->sendResponse();
+            $this->http->close();
+        }
+
+        $post = json_decode(file_get_contents("php://input"), true);
+
+        $matrix_user_id = $post["matrixUserId"] ?? null;
+
         if (!$matrix_user_id) {
             $content["message"]["failure"] = $this->plugin->txt("config.user.externalMatrixUserLookup.missingMatrixUserIdInPost");
             $response = $this->http->response()->withBody(Streams::ofString(json_encode(
