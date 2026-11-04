@@ -24,10 +24,10 @@ use ILIAS\Plugin\MatrixChat\Model\MatrixUserHistory;
 
 class MatrixUserHistoryRepository
 {
+    public const string TABLE_NAME = "mcc_matrix_usr_history";
+
     private static ?MatrixUserHistoryRepository $instance = null;
     protected ilDBInterface $db;
-
-    protected const string TABLE_NAME = "mcc_matrix_usr_history";
 
     public function __construct(?ilDBInterface $db = null)
     {

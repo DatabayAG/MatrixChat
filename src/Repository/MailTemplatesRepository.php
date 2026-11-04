@@ -26,10 +26,10 @@ use ilMatrixChatPlugin;
 
 class MailTemplatesRepository
 {
+    public const string TABLE_NAME = "mcc_mail_templates";
+
     private static ?MailTemplatesRepository $instance = null;
     protected ilDBInterface $db;
-
-    protected const string TABLE_NAME = "mcc_mail_templates";
 
     /** @var string[] */
     private readonly array $available_languages;

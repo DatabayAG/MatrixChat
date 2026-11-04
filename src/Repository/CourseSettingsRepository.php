@@ -23,10 +23,10 @@ use ILIAS\Plugin\MatrixChat\Model\CourseSettings;
 
 class CourseSettingsRepository
 {
+    public const string TABLE_NAME = "mcc_course_settings";
+
     private static ?CourseSettingsRepository $instance = null;
     protected ilDBInterface $db;
-
-    protected const string TABLE_NAME = "mcc_course_settings";
 
     public function __construct(?ilDBInterface $db = null)
     {

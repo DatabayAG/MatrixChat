@@ -23,10 +23,11 @@ use ILIAS\Plugin\MatrixChat\Model\UserRoomAddQueue;
 
 class QueuedInvitesRepository
 {
+    public const string TABLE_NAME = "mcc_queued_invites";
+
     private static ?QueuedInvitesRepository $instance = null;
     protected ilDBInterface $db;
 
-    protected const string TABLE_NAME = "mcc_queued_invites";
 
     public function __construct(?ilDBInterface $db = null)
     {

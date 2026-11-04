@@ -25,6 +25,10 @@ use ilDBConstants;
 use ilDBInterface;
 use ilDBStepExecutionDB;
 use ilDBStepReader;
+use ILIAS\Plugin\MatrixChat\Repository\CourseSettingsRepository;
+use ILIAS\Plugin\MatrixChat\Repository\MailTemplatesRepository;
+use ILIAS\Plugin\MatrixChat\Repository\MatrixUserHistoryRepository;
+use ILIAS\Plugin\MatrixChat\Repository\QueuedInvitesRepository;
 
 class DBUpdateSteps implements ilDatabaseUpdateSteps
 {
@@ -68,7 +72,12 @@ class DBUpdateSteps implements ilDatabaseUpdateSteps
             [self::class]
         );
 
-        $tables_to_drop = [];
+        $tables_to_drop = [
+            CourseSettingsRepository::TABLE_NAME,
+            MailTemplatesRepository::TABLE_NAME,
+            MatrixUserHistoryRepository::TABLE_NAME,
+            QueuedInvitesRepository::TABLE_NAME
+        ];
 
         foreach ($tables_to_drop as $table_name) {
             $this->db->dropTable($table_name, false);
