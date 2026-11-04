@@ -30,18 +30,18 @@ use ilTextInputGUI;
 class LocalUserPasswordChangeForm extends ilPropertyFormGUI
 {
     protected ilMatrixChatPlugin $plugin;
-    protected ilGlobalTemplateInterface $mainTpl;
+    protected ilGlobalTemplateInterface $main_tpl;
     protected Container $dic;
 
     public function __construct(
         protected BaseUserConfigController $controller,
-        UserConfig $userConfig
+        UserConfig $user_config
     ) {
         global $DIC;
         parent::__construct();
         $this->dic = $DIC;
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->mainTpl = $this->dic->ui()->mainTemplate();
+        $this->main_tpl = $this->dic->ui()->mainTemplate();
 
         $this->setTitle($this->plugin->txt("config.user.changeLocalUserPassword.title"));
         $this->setFormAction($this->controller->getCommandLink(
@@ -50,18 +50,18 @@ class LocalUserPasswordChangeForm extends ilPropertyFormGUI
             true
         ));
 
-        $matrixAccount = new ilTextInputGUI(
+        $matrix_account = new ilTextInputGUI(
             $this->plugin->txt("matrix.user.account"),
-            "matrixAccount"
+            "matrix_account"
         );
-        $matrixAccount->setDisabled(true);
-        $matrixAccount->setRequired(true);
-        $matrixAccount->setValue($userConfig->getMatrixUserId());
-        $this->addItem($matrixAccount);
+        $matrix_account->setDisabled(true);
+        $matrix_account->setRequired(true);
+        $matrix_account->setValue($user_config->getMatrixUserId());
+        $this->addItem($matrix_account);
 
-        $newPassword = new ilPasswordInputGUI($this->lng->txt("desired_password"), "newPassword");
-        $newPassword->setRequired(true);
-        $this->addItem($newPassword);
+        $new_password = new ilPasswordInputGUI($this->lng->txt("desired_password"), "new_password");
+        $new_password->setRequired(true);
+        $this->addItem($new_password);
 
         $this->addCommandButton(
             LocalUserConfigController::getCommand(LocalUserConfigController::CMD_SAVE_PASSWORD_CHANGE),

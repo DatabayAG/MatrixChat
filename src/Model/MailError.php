@@ -23,17 +23,17 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 readonly class MailError
 {
     public function __construct(
-        private string $userLogin,
+        private string $user_login,
         private string $error,
-        private int $objRefId,
-        private string $templateId,
+        private int $obj_ref_id,
+        private string $template_id,
         private string $language
     ) {
     }
 
     public function getUserLogin(): string
     {
-        return $this->userLogin;
+        return $this->user_login;
     }
 
     public function getError(): string
@@ -43,12 +43,12 @@ readonly class MailError
 
     public function getObjRefId(): int
     {
-        return $this->objRefId;
+        return $this->obj_ref_id;
     }
 
     public function getTemplateId(): string
     {
-        return $this->templateId;
+        return $this->template_id;
     }
 
     public function getLanguage(): string
@@ -56,9 +56,9 @@ readonly class MailError
         return $this->language;
     }
 
-    public function formatMessage(bool $withoutRefId = true): string
+    public function formatMessage(bool $without_ref_id = true): string
     {
-        if ($withoutRefId) {
+        if ($without_ref_id) {
             return sprintf(
                 "<span style='font-weight: bold;'>%s</span>: %s <span style='font-weight: bold;'>|</span> Data: template: %s, language: %s",
                 $this->getUserLogin(),

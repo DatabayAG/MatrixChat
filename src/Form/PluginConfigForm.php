@@ -41,7 +41,7 @@ class PluginConfigForm extends ilPropertyFormGUI
 {
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;
-    private readonly ilGlobalTemplateInterface $mainTpl;
+    private readonly ilGlobalTemplateInterface $main_tpl;
 
     public const string SPECIFY_OTHER_MATRIX_ACCOUNT = "specifyOtherMatrixAccount";
     public const string CREATE_ON_CONFIGURED_HOMESERVER = "createOnConfiguredHomeserver";
@@ -51,8 +51,8 @@ class PluginConfigForm extends ilPropertyFormGUI
         parent::__construct();
         $this->plugin = ilMatrixChatPlugin::getInstance();
         $this->dic = $this->plugin->dic;
-        $this->mainTpl = $this->dic->ui()->mainTemplate();
-        $this->mainTpl->addCss($this->plugin->assetsFile(PluginAsset::CSS, "style.css"));
+        $this->main_tpl = $this->dic->ui()->mainTemplate();
+        $this->main_tpl->addCss($this->plugin->assetsFile(PluginAsset::CSS, "style.css"));
 
         $this->setFormAction(
             $this->ctrl->getFormActionByClass(
@@ -63,17 +63,17 @@ class PluginConfigForm extends ilPropertyFormGUI
         $this->setId("{$this->plugin->getId()}_{$this->plugin->getPluginName()}_plugin_config_form");
         $this->setTitle($this->plugin->txt("general.plugin.settings"));
 
-        $serverReachable = $this->plugin->getMatrixApi()->serverReachable();
+        $server_reachable = $this->plugin->getMatrixApi()->serverReachable();
 
-        $allowedUsernameSchemeCharacters = array_map(static fn($char) => "<span style='color: blue; font-weight: bold'>$char</span>", ["a-z", "0-9", "=", "_", "-", ".", "/", "'"]);
+        $allowed_username_scheme_characters = array_map(static fn($char) => "<span style='color: blue; font-weight: bold'>$char</span>", ["a-z", "0-9", "=", "_", "-", ".", "/", "'"]);
 
         $this->addGeneralSection();
-        $this->addServerSection($serverReachable);
-        $this->addAdminUserSection($serverReachable);
-        $this->addRestApiUserSection($serverReachable);
+        $this->addServerSection($server_reachable);
+        $this->addAdminUserSection($server_reachable);
+        $this->addRestApiUserSection($server_reachable);
         $this->addSchemeSection();
-        $this->addExternalUserSection($allowedUsernameSchemeCharacters);
-        $this->addLocalUserSection($allowedUsernameSchemeCharacters);
+        $this->addExternalUserSection($allowed_username_scheme_characters);
+        $this->addLocalUserSection($allowed_username_scheme_characters);
         $this->addRoomSection();
 
         $this->addCommandButton(ilMatrixChatConfigGUI::CMD_SAVE_SETTINGS, $this->lng->txt("save"));
@@ -85,34 +85,34 @@ class PluginConfigForm extends ilPropertyFormGUI
         $section->setTitle($this->plugin->txt("config.section.general"));
         $this->addItem($section);
 
-        $supportedObjectTypes = new ilCheckboxGroupInputGUI(
+        $supported_object_types = new ilCheckboxGroupInputGUI(
             $this->plugin->txt("config.supportedObjectTypes.title"),
             "supportedObjectTypes"
         );
-        $supportedObjectTypes->setInfo($this->plugin->txt("config.supportedObjectTypes.info"));
+        $supported_object_types->setInfo($this->plugin->txt("config.supportedObjectTypes.info"));
 
-        $supportedObjectTypes->addOption(new ilCheckboxOption(
+        $supported_object_types->addOption(new ilCheckboxOption(
             $this->lng->txt("crs"),
             "crs"
         ));
 
-        $supportedObjectTypes->addOption(new ilCheckboxOption(
+        $supported_object_types->addOption(new ilCheckboxOption(
             $this->lng->txt("grp"),
             "grp"
         ));
-        $this->addItem($supportedObjectTypes);
+        $this->addItem($supported_object_types);
 
-        $permanentLink = new ilTextInputGUI($this->plugin->txt("config.chatSettingsPermanentLink.title"));
-        $permanentLink->setInfo($this->plugin->txt("config.chatSettingsPermanentLink.info"));
-        $permanentLink->setDisabled(true);
-        $permanentLink->setValue(BaseUserConfigController::buildPermanentLink());
-        $this->addItem($permanentLink);
+        $permanent_link = new ilTextInputGUI($this->plugin->txt("config.chatSettingsPermanentLink.title"));
+        $permanent_link->setInfo($this->plugin->txt("config.chatSettingsPermanentLink.info"));
+        $permanent_link->setDisabled(true);
+        $permanent_link->setValue(BaseUserConfigController::buildPermanentLink());
+        $this->addItem($permanent_link);
     }
 
-    protected function addServerSection($serverReachable): void
+    protected function addServerSection($server_reachable): void
     {
         $section = new ilFormSectionHeaderGUI();
-        if ($serverReachable) {
+        if ($server_reachable) {
             $section->setTitle(sprintf(
                 $this->plugin->txt("config.section.server.reachable"),
                 $this->plugin->txt("matrix.server.reachable")
@@ -125,9 +125,9 @@ class PluginConfigForm extends ilPropertyFormGUI
         }
         $this->addItem($section);
 
-        $matrixServerUrl = new ilUriInputGUI($this->plugin->txt("matrix.server.url"), "matrixServerUrl");
-        $matrixServerUrl->setRequired(true);
-        $this->addItem($matrixServerUrl);
+        $matrix_server_url = new ilUriInputGUI($this->plugin->txt("matrix.server.url"), "matrixServerUrl");
+        $matrix_server_url->setRequired(true);
+        $this->addItem($matrix_server_url);
 
         $matrix_server_name_determination = new ilRadioGroupInputGUI(
             $this->plugin->txt("matrix.server.server_name.determination.title"),
@@ -157,7 +157,7 @@ class PluginConfigForm extends ilPropertyFormGUI
         $server_name_determination_manual->addSubItem($server_name);
     }
 
-    protected function addAdminUserSection(bool $serverReachable): void
+    protected function addAdminUserSection(bool $server_reachable): void
     {
         $section = new ilFormSectionHeaderGUI();
         if ($this->plugin->getMatrixApi()->checkAdminUser()) {
@@ -165,7 +165,7 @@ class PluginConfigForm extends ilPropertyFormGUI
                 $this->plugin->txt("config.section.adminAuthentication.valid"),
                 $this->plugin->txt("matrix.admin.login.valid")
             ));
-        } elseif (!$serverReachable) {
+        } elseif (!$server_reachable) {
             $section->setTitle(sprintf(
                 $this->plugin->txt("config.section.adminAuthentication.invalid"),
                 $this->plugin->txt("matrix.server.unreachable")
@@ -178,22 +178,22 @@ class PluginConfigForm extends ilPropertyFormGUI
         }
         $this->addItem($section);
 
-        $matrixAdminApiToken = new ilPasswordInputGUI($this->plugin->txt("config.admin.apiToken.title"), "matrixAdminApiToken");
-        $matrixAdminApiToken->setRequired(true);
-        $matrixAdminApiToken->setInfo($this->plugin->txt("config.admin.apiToken.info") . "<br><br>" . $this->plugin->txt("config.cleanedValue.info"));
-        $matrixAdminApiToken->setSkipSyntaxCheck(true);
-        $matrixAdminApiToken->setRetype(false);
-        $this->addItem($matrixAdminApiToken);
+        $matrix_admin_api_token = new ilPasswordInputGUI($this->plugin->txt("config.admin.apiToken.title"), "matrixAdminApiToken");
+        $matrix_admin_api_token->setRequired(true);
+        $matrix_admin_api_token->setInfo($this->plugin->txt("config.admin.apiToken.info") . "<br><br>" . $this->plugin->txt("config.cleanedValue.info"));
+        $matrix_admin_api_token->setSkipSyntaxCheck(true);
+        $matrix_admin_api_token->setRetype(false);
+        $this->addItem($matrix_admin_api_token);
 
-        $matrixAdminPasswordRemoveRateLimit = new ilCheckboxInputGUI(
+        $matrix_admin_password_remove_rate_limit = new ilCheckboxInputGUI(
             $this->plugin->txt("config.removeRateLimit"),
             "matrixAdminPasswordRemoveRateLimit"
         );
-        $matrixAdminPasswordRemoveRateLimit->setInfo($this->plugin->txt("config.removeRateLimit.info"));
-        $this->addItem($matrixAdminPasswordRemoveRateLimit);
+        $matrix_admin_password_remove_rate_limit->setInfo($this->plugin->txt("config.removeRateLimit.info"));
+        $this->addItem($matrix_admin_password_remove_rate_limit);
     }
 
-    protected function addRestApiUserSection(bool $serverReachable): void
+    protected function addRestApiUserSection(bool $server_reachable): void
     {
         $section = new ilFormSectionHeaderGUI();
         if ($this->plugin->getMatrixApi()->checkRestApiUser()) {
@@ -201,7 +201,7 @@ class PluginConfigForm extends ilPropertyFormGUI
                 $this->plugin->txt("config.section.restApiAuthentication.valid"),
                 $this->plugin->txt("matrix.restApiUser.login.valid")
             ));
-        } elseif (!$serverReachable) {
+        } elseif (!$server_reachable) {
             $section->setTitle(sprintf(
                 $this->plugin->txt("config.section.restApiAuthentication.invalid"),
                 $this->plugin->txt("matrix.server.unreachable")
@@ -214,19 +214,19 @@ class PluginConfigForm extends ilPropertyFormGUI
         }
         $this->addItem($section);
 
-        $matrixRestApiUserApiToken = new ilPasswordInputGUI($this->plugin->txt("config.restApiUser.apiToken.title"), "matrixRestApiUserApiToken");
-        $matrixRestApiUserApiToken->setRequired(true);
-        $matrixRestApiUserApiToken->setInfo($this->plugin->txt("config.restApiUser.apiToken.info") . "<br><br>" . $this->plugin->txt("config.cleanedValue.info"));
-        $matrixRestApiUserApiToken->setSkipSyntaxCheck(true);
-        $matrixRestApiUserApiToken->setRetype(false);
-        $this->addItem($matrixRestApiUserApiToken);
+        $matrix_rest_api_user_api_token = new ilPasswordInputGUI($this->plugin->txt("config.restApiUser.apiToken.title"), "matrixRestApiUserApiToken");
+        $matrix_rest_api_user_api_token->setRequired(true);
+        $matrix_rest_api_user_api_token->setInfo($this->plugin->txt("config.restApiUser.apiToken.info") . "<br><br>" . $this->plugin->txt("config.cleanedValue.info"));
+        $matrix_rest_api_user_api_token->setSkipSyntaxCheck(true);
+        $matrix_rest_api_user_api_token->setRetype(false);
+        $this->addItem($matrix_rest_api_user_api_token);
 
-        $matrixRestApiUserRemoveRateLimit = new ilCheckboxInputGUI(
+        $matrix_rest_api_user_remove_rate_limit = new ilCheckboxInputGUI(
             $this->plugin->txt("config.removeRateLimit"),
             "matrixRestApiUserRemoveRateLimit"
         );
-        $matrixRestApiUserRemoveRateLimit->setInfo($this->plugin->txt("config.removeRateLimit.info"));
-        $this->addItem($matrixRestApiUserRemoveRateLimit);
+        $matrix_rest_api_user_remove_rate_limit->setInfo($this->plugin->txt("config.removeRateLimit.info"));
+        $this->addItem($matrix_rest_api_user_remove_rate_limit);
     }
 
     private function addSchemeSection(): void
@@ -235,97 +235,97 @@ class PluginConfigForm extends ilPropertyFormGUI
         $section->setTitle($this->plugin->txt("config.section.user.scheme"));
         $this->addItem($section);
 
-        $truncateLoginVariableLength = new ilNumberInputGUI(
+        $truncate_login_variable_length = new ilNumberInputGUI(
             sprintf($this->plugin->txt("config.usernameScheme.truncate.variable"), "LOGIN"),
             "truncateLoginVariableLength"
         );
-        $truncateLoginVariableLength->setRequired(true);
-        $truncateLoginVariableLength->setMinValue(0);
-        $this->addItem($truncateLoginVariableLength);
+        $truncate_login_variable_length->setRequired(true);
+        $truncate_login_variable_length->setMinValue(0);
+        $this->addItem($truncate_login_variable_length);
 
-        $truncateExternalAccountVariableLength = new ilNumberInputGUI(
+        $truncate_external_account_variable_length = new ilNumberInputGUI(
             sprintf($this->plugin->txt("config.usernameScheme.truncate.variable"), "EXTERNAL_ACCOUNT"),
             "truncateExternalAccountVariableLength"
         );
-        $truncateExternalAccountVariableLength->setRequired(true);
-        $truncateExternalAccountVariableLength->setMinValue(0);
-        $this->addItem($truncateExternalAccountVariableLength);
+        $truncate_external_account_variable_length->setRequired(true);
+        $truncate_external_account_variable_length->setMinValue(0);
+        $this->addItem($truncate_external_account_variable_length);
     }
 
-    protected function addExternalUserSection(array $allowedCharacters): void
+    protected function addExternalUserSection(array $allowed_characters): void
     {
         $section = new ilFormSectionHeaderGUI();
         $section->setTitle($this->plugin->txt("config.section.user.external"));
         $this->addItem($section);
 
-        $accountOptions = new ilCheckboxGroupInputGUI(
+        $account_options = new ilCheckboxGroupInputGUI(
             $this->plugin->txt("config.accountOptions.title"),
             "externalUserOptions"
         );
 
-        $createOnConfiguredHomeserver = new ilCheckboxOption(
+        $create_on_configured_homeserver = new ilCheckboxOption(
             $this->plugin->txt("config.accountOptions.createOnConfiguredHomeserver"),
             self::CREATE_ON_CONFIGURED_HOMESERVER
         );
-        $accountOptions->addOption($createOnConfiguredHomeserver);
+        $account_options->addOption($create_on_configured_homeserver);
 
-        $usernameScheme = new ilTextInputGUI(
+        $username_scheme = new ilTextInputGUI(
             $this->plugin->txt("config.usernameScheme.external"),
             "externalUserScheme"
         );
-        $usernameScheme->setRequired(true);
+        $username_scheme->setRequired(true);
 
-        $usernameScheme->setInfo(sprintf(
+        $username_scheme->setInfo(sprintf(
             $this->plugin->txt("config.usernameScheme.info"),
-            implode(", ", $allowedCharacters),
+            implode(", ", $allowed_characters),
             "- " . implode("<br>- ", array_map(static fn($variable): string => "<span>{</span>$variable<span>}</span>", array_keys($this->plugin->getUsernameSchemeVariables())))
         ));
-        $createOnConfiguredHomeserver->addSubItem($usernameScheme);
+        $create_on_configured_homeserver->addSubItem($username_scheme);
 
-        $accountOptions->addOption(new ilCheckboxOption(
+        $account_options->addOption(new ilCheckboxOption(
             $this->plugin->txt("config.accountOptions.specifyOtherMatrixAccount"),
             self::SPECIFY_OTHER_MATRIX_ACCOUNT
         ));
 
-        $this->addItem($accountOptions);
+        $this->addItem($account_options);
     }
 
-    protected function addLocalUserSection(array $allowedCharacters): void
+    protected function addLocalUserSection(array $allowed_characters): void
     {
         $section = new ilFormSectionHeaderGUI();
         $section->setTitle($this->plugin->txt("config.section.user.local"));
         $this->addItem($section);
 
-        $accountOptions = new ilCheckboxGroupInputGUI(
+        $account_options = new ilCheckboxGroupInputGUI(
             $this->plugin->txt("config.accountOptions.title"),
             "localUserOptions"
         );
 
-        $createOnConfiguredHomeserver = new ilCheckboxOption(
+        $create_on_configured_homeserver = new ilCheckboxOption(
             $this->plugin->txt("config.accountOptions.createOnConfiguredHomeserver"),
             self::CREATE_ON_CONFIGURED_HOMESERVER
         );
-        $accountOptions->addOption($createOnConfiguredHomeserver);
+        $account_options->addOption($create_on_configured_homeserver);
 
-        $usernameScheme = new ilTextInputGUI(
+        $username_scheme = new ilTextInputGUI(
             $this->plugin->txt("config.usernameScheme.local"),
             "localUserScheme"
         );
-        $usernameScheme->setRequired(true);
+        $username_scheme->setRequired(true);
 
-        $usernameScheme->setInfo(sprintf(
+        $username_scheme->setInfo(sprintf(
             $this->plugin->txt("config.usernameScheme.info"),
-            implode(", ", $allowedCharacters),
+            implode(", ", $allowed_characters),
             "- " . implode("<br>- ", array_map(static fn($variable): string => "<span>{</span>$variable<span>}</span>", array_keys($this->plugin->getUsernameSchemeVariables())))
         ));
-        $createOnConfiguredHomeserver->addSubItem($usernameScheme);
+        $create_on_configured_homeserver->addSubItem($username_scheme);
 
-        $accountOptions->addOption(new ilCheckboxOption(
+        $account_options->addOption(new ilCheckboxOption(
             $this->plugin->txt("config.accountOptions.specifyOtherMatrixAccount"),
             self::SPECIFY_OTHER_MATRIX_ACCOUNT
         ));
 
-        $this->addItem($accountOptions);
+        $this->addItem($account_options);
     }
 
     protected function addRoomSection(): void
@@ -334,80 +334,80 @@ class PluginConfigForm extends ilPropertyFormGUI
         $section->setTitle($this->plugin->txt("config.section.room"));
         $this->addItem($section);
 
-        $roomPrefix = new ilTextInputGUI(
+        $room_prefix = new ilTextInputGUI(
             $this->plugin->txt("config.room.prefix"),
             "roomPrefix"
         );
-        $roomPrefix->setInfo(sprintf(
+        $room_prefix->setInfo(sprintf(
             $this->plugin->txt("config.room.prefix.info"),
             "- " . implode("<br>- ", array_map(static fn($variable): string => "<span>{</span>$variable<span>}</span>", array_keys($this->plugin->getRoomSchemeVariables())))
         ));
-        $this->addItem($roomPrefix);
+        $this->addItem($room_prefix);
 
-        $spaceName = new ilTextInputGUI(
+        $space_name = new ilTextInputGUI(
             $this->plugin->txt("config.space.name"),
             "matrixSpaceName"
         );
-        $spaceName->setInfo($this->plugin->txt("config.space.name.info"));
-        $this->addItem($spaceName);
-        $matrixSpaceId = new ilTextInputGUI(
+        $space_name->setInfo($this->plugin->txt("config.space.name.info"));
+        $this->addItem($space_name);
+        $matrix_space_id = new ilTextInputGUI(
             $this->plugin->txt("config.space.id.general"),
             "matrixSpaceId"
         );
-        $matrixSpaceId->setInfo($this->plugin->txt("config.space.id.general.info"));
+        $matrix_space_id->setInfo($this->plugin->txt("config.space.id.general.info"));
 
-        $matrixSpaceId->setDisabled(true);
-        $this->addItem($matrixSpaceId);
+        $matrix_space_id->setDisabled(true);
+        $this->addItem($matrix_space_id);
 
-        $roomCreationLocation = new ilRadioGroupInputGUI(
+        $room_creation_location = new ilRadioGroupInputGUI(
             $this->plugin->txt("config.room.creationLocation.title"),
             "roomCreationLocation"
         );
-        $roomCreationLocation->setRequired(true);
-        $roomCreationLocation->setInfo($this->plugin->txt("config.room.creationLocation.info"));
+        $room_creation_location->setRequired(true);
+        $room_creation_location->setInfo($this->plugin->txt("config.room.creationLocation.info"));
 
-        $roomCreationLocation->addOption(new ilRadioOption(
+        $room_creation_location->addOption(new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.space"),
             RoomCreationLocation::SPACE->value
         ));
 
-        $roomCreationLocation->addOption(new ilRadioOption(
+        $room_creation_location->addOption(new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.independent"),
             RoomCreationLocation::INDEPENDENT->value
         ));
 
-        $this->addItem($roomCreationLocation);
+        $this->addItem($room_creation_location);
 
-        $enableRoomEncryption = new ilCheckboxInputGUI(
+        $enable_room_encryption = new ilCheckboxInputGUI(
             $this->plugin->txt("config.room.encryption.enable.title"),
             "enableRoomEncryption"
         );
-        $enableRoomEncryption->setInfo($this->plugin->txt("config.room.encryption.enable.info"));
-        $this->addItem($enableRoomEncryption);
+        $enable_room_encryption->setInfo($this->plugin->txt("config.room.encryption.enable.info"));
+        $this->addItem($enable_room_encryption);
 
-        $modifyParticipantPowerLevel = new ilCheckboxInputGUI(
+        $modify_participant_power_level = new ilCheckboxInputGUI(
             $this->plugin->txt("config.room.powerLevel.modify.title"),
             "modifyParticipantPowerLevel"
         );
-        $modifyParticipantPowerLevel->setInfo($this->plugin->txt("config.room.powerLevel.modify.info"));
-        $this->addItem($modifyParticipantPowerLevel);
+        $modify_participant_power_level->setInfo($this->plugin->txt("config.room.powerLevel.modify.info"));
+        $this->addItem($modify_participant_power_level);
 
-        $adminPowerLevel = new ilNumberInputGUI(
+        $admin_power_level = new ilNumberInputGUI(
             $this->lng->txt("il_crs_admin") . " | " . $this->lng->txt("il_grp_admin"),
             "adminPowerLevel"
         );
-        $modifyParticipantPowerLevel->addSubItem($adminPowerLevel);
+        $modify_participant_power_level->addSubItem($admin_power_level);
 
-        $tutorPowerLevel = new ilNumberInputGUI(
+        $tutor_power_level = new ilNumberInputGUI(
             $this->lng->txt("il_crs_tutor"),
             "tutorPowerLevel"
         );
-        $modifyParticipantPowerLevel->addSubItem($tutorPowerLevel);
+        $modify_participant_power_level->addSubItem($tutor_power_level);
 
-        $memberPowerLevel = new ilNumberInputGUI(
+        $member_power_level = new ilNumberInputGUI(
             $this->lng->txt("il_crs_member") . " | " . $this->lng->txt("il_grp_member"),
             "memberPowerLevel"
         );
-        $modifyParticipantPowerLevel->addSubItem($memberPowerLevel);
+        $modify_participant_power_level->addSubItem($member_power_level);
     }
 }

@@ -47,18 +47,18 @@ class MatrixUserHistoryRepository
         return self::$instance = new self($db);
     }
 
-    public function create(MatrixUserHistory $matrixUserHistory): bool
+    public function create(MatrixUserHistory $matrix_user_history): bool
     {
-        $matrixUserHistory->setCreatedAt(new DateTime());
-        $matrixUserHistory->setId($this->db->nextId(self::TABLE_NAME));
+        $matrix_user_history->setCreatedAt(new DateTime());
+        $matrix_user_history->setId($this->db->nextId(self::TABLE_NAME));
         return $this->db->manipulateF(
             "INSERT INTO " . self::TABLE_NAME . " (id, user_id, matrix_user_id, created_at) VALUES (%s, %s, %s, %s)",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER, ilDBConstants::T_TEXT, ilDBConstants::T_INTEGER],
             [
-                    $matrixUserHistory->getId(),
-                    $matrixUserHistory->getUserId(),
-                    $matrixUserHistory->getMatrixUserId(),
-                    $matrixUserHistory->getCreatedAt()->getTimestamp()
+                    $matrix_user_history->getId(),
+                    $matrix_user_history->getUserId(),
+                    $matrix_user_history->getMatrixUserId(),
+                    $matrix_user_history->getCreatedAt()->getTimestamp()
                 ]
         ) === 1;
     }

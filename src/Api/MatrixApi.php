@@ -34,15 +34,15 @@ use Throwable;
 
 class MatrixApi
 {
-    private static ?MatrixUser $adminUser = null;
-    private static ?MatrixUser $restApiUser = null;
+    private static ?MatrixUser $admin_user = null;
+    private static ?MatrixUser $rest_api_user = null;
     private readonly HttpClientInterface $client;
     private readonly ilMatrixChatPlugin $plugin;
     private readonly ilLogger $logger;
 
     public function __construct(
-        private readonly PluginConfig $pluginConfig,
-        private readonly float $requestTimeout = 3,
+        private readonly PluginConfig $plugin_config,
+        private readonly float $request_timeout = 3,
         ?ilMatrixChatPlugin $plugin = null,
         ?ilLogger $logger = null
     ) {
@@ -72,86 +72,86 @@ class MatrixApi
      * @throws MatrixApiException
      */
     protected function sendRequest(
-        string $apiCall,
-        bool $requiresAuth = true,
+        string $api_call,
+        bool $requires_auth = true,
         string $method = "GET",
         array $body = [],
-        bool $useRestApiUserAuth = false,
-        ?string $overwriteApiToken = null,
-        bool $logApiError = true
+        bool $use_rest_api_user_auth = false,
+        ?string $overwrite_api_token = null,
+        bool $log_api_error = true
     ): MatrixApiResponse {
         $options = [
-            "timeout" => $this->requestTimeout
+            "timeout" => $this->request_timeout
         ];
 
-        if ($requiresAuth) {
-            if (is_string($overwriteApiToken)) {
-                $accessToken = $overwriteApiToken;
+        if ($requires_auth) {
+            if (is_string($overwrite_api_token)) {
+                $access_token = $overwrite_api_token;
             } else {
-                $accessToken = $useRestApiUserAuth ? $this->getRestApiUserAccessToken() : $this->getAdminAccessToken();
+                $access_token = $use_rest_api_user_auth ? $this->getRestApiUserAccessToken() : $this->getAdminAccessToken();
             }
 
-            if (!$accessToken) {
+            if (!$access_token) {
                 //Don't log error when request send is trying to login the admin
                 //(As it's already clear the access token won't be available yet)
                 //In theory should never get called because login does not require prior auth.
                 if (
-                    $apiCall === "/_matrix/client/v3/login"
+                    $api_call === "/_matrix/client/v3/login"
                     || !isset($body["device_id"])
                     || $body["device_id"] !== "ilias_matrix_chat_device_bot"
                 ) {
-                    $this->logApiError($apiCall, "Access token missing but required");
+                    $this->logApiError($api_call, "Access token missing but required");
                     throw new MatrixApiException(
                         "ADMIN_AUTH_ERROR",
                         "Missing admin access token. Login probably failed."
                     );
                 }
             }
-            $options["auth_bearer"] = $accessToken;
+            $options["auth_bearer"] = $access_token;
         }
 
         if ($body !== []) {
             try {
                 $options["body"] = json_encode($body, JSON_THROW_ON_ERROR);
             } catch (JsonException $ex) {
-                $this->logApiError($apiCall, "JSON_ENCODE error", $ex);
+                $this->logApiError($api_call, "JSON_ENCODE error", $ex);
                 throw new MatrixApiException("JSON_ERROR", $ex->getMessage());
             }
         }
 
-        $statusCode = "UNKNOWN";
+        $status_code = "UNKNOWN";
         try {
-            $request = $this->client->request($method, $this->getApiUrl($apiCall), $options);
-            $statusCode = $request->getStatusCode();
+            $request = $this->client->request($method, $this->getApiUrl($api_call), $options);
+            $status_code = $request->getStatusCode();
             $content = $request->getContent(false);
         } catch (Throwable $ex) {
-            $this->logApiError($apiCall, " | Status-Code: $statusCode", $ex);
+            $this->logApiError($api_call, " | Status-Code: $status_code", $ex);
             throw new MatrixApiException("REQUEST_ERROR", $ex->getMessage(), $ex->getCode());
         }
 
         try {
-            $responseData = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+            $response_data = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $ex) {
             $this->logApiError(
-                $apiCall,
-                "Error occurred while decoding response json data | Status-Code: $statusCode",
+                $api_call,
+                "Error occurred while decoding response json data | Status-Code: $status_code",
                 $ex
             );
             throw new MatrixApiException("JSON_ERROR", $ex->getMessage(), $ex->getCode());
         }
 
-        if (isset($responseData["errcode"])) {
-            $ex = new MatrixApiException($responseData["errcode"], $responseData["error"]);
-            if ($logApiError) {
-                switch ($responseData["errcode"]) {
+        if (isset($response_data["errcode"])) {
+            $ex = new MatrixApiException($response_data["errcode"], $response_data["error"]);
+            if ($log_api_error) {
+                switch ($response_data["errcode"]) {
                     case "M_LIMIT_EXCEEDED":
                         $this->logApiError(
-                            $apiCall,
+                            $api_call,
                             "Matrix API Request limit reached. Consider removing ratelimit for admin & rest-api user"
                         );
                         break;
                     case "M_NOT_FOUND":
-                        if (str_contains($apiCall, "/state/m.room.member")) {
+                        if (str_contains($api_call, "/state/m.room.member")) {
                             //Assume never invited so state is null for user in room
                             return new MatrixApiResponse(200, [
                                 "displayname" => "",
@@ -159,21 +159,21 @@ class MatrixApi
                             ]);
                         }
 
-                        $this->logApiError($apiCall, "Matrix-Error Code '{$responseData["errcode"]}'", $ex);
+                        $this->logApiError($api_call, "Matrix-Error Code '{$response_data["errcode"]}'", $ex);
                         break;
                     default:
-                        $this->logApiError($apiCall, "Matrix-Error Code '{$responseData["errcode"]}'", $ex);
+                        $this->logApiError($api_call, "Matrix-Error Code '{$response_data["errcode"]}'", $ex);
                         break;
                 }
             }
             throw $ex;
         }
-        return new MatrixApiResponse($statusCode, $responseData);
+        return new MatrixApiResponse($status_code, $response_data);
     }
 
-    private function getApiUrl(string $apiCall): string
+    private function getApiUrl(string $api_call): string
     {
-        return $this->pluginConfig->getMatrixServerUrl() . "/" . ltrim($apiCall, "/");
+        return $this->plugin_config->getMatrixServerUrl() . "/" . ltrim($api_call, "/");
     }
 
     public function checkRestApiUser(): bool
@@ -218,121 +218,121 @@ class MatrixApi
 
     public function getRestApiUser(): MatrixUser
     {
-        self::$restApiUser ??= $this->apiTokenLogin(
+        self::$rest_api_user ??= $this->apiTokenLogin(
             $this->plugin->getPluginConfig()->getMatrixRestApiUserApiToken()
         );
 
-        return self::$restApiUser;
+        return self::$rest_api_user;
     }
 
     public function getAdminUser(): MatrixUser
     {
-        self::$adminUser ??= $this->apiTokenLogin(
+        self::$admin_user ??= $this->apiTokenLogin(
             $this->plugin->getPluginConfig()->getMatrixAdminApiToken(),
         );
 
-        return self::$adminUser;
+        return self::$admin_user;
     }
 
-    public function getSpace(string $matrixSpaceId): ?MatrixSpace
+    public function getSpace(string $matrix_space_id): ?MatrixSpace
     {
         try {
             $response = $this->sendRequest(
-                "/_synapse/admin/v1/rooms/$matrixSpaceId"
+                "/_synapse/admin/v1/rooms/$matrix_space_id"
             );
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to retrieve space '$matrixSpaceId'.");
+            $this->logger->error("Error occurred while trying to retrieve space '$matrix_space_id'.");
             return null;
         }
 
         return new MatrixSpace(
-            $matrixSpaceId,
+            $matrix_space_id,
             $response->getResponseDataValue("name"),
-            $this->getRoomMembers($matrixSpaceId)
+            $this->getRoomMembers($matrix_space_id)
         );
     }
 
-    public function getRoom(string $matrixRoomId): ?MatrixRoom
+    public function getRoom(string $matrix_room_id): ?MatrixRoom
     {
         try {
             $response = $this->sendRequest(
-                "/_synapse/admin/v1/rooms/$matrixRoomId"
+                "/_synapse/admin/v1/rooms/$matrix_room_id"
             );
             if ($response->getResponseDataValue("room_type") === null && $response->getResponseDataValue("name") === null) {
                 throw new Exception("Faulty room");
             }
         } catch (MatrixApiException|Exception) {
-            $this->logger->error("Error occurred while trying to retrieve room '$matrixRoomId'.");
+            $this->logger->error("Error occurred while trying to retrieve room '$matrix_room_id'.");
             return null;
         }
 
         return new MatrixRoom(
             $response->getResponseDataValue("room_id"),
             $response->getResponseDataValue("name"),
-            $this->getRoomMembers($matrixRoomId)
+            $this->getRoomMembers($matrix_room_id)
         );
     }
 
     /** @return string[] */
-    public function getRoomMembers(string $roomId): array
+    public function getRoomMembers(string $room_id): array
     {
         try {
-            $response = $this->sendRequest("/_synapse/admin/v1/rooms/$roomId/members");
+            $response = $this->sendRequest("/_synapse/admin/v1/rooms/$room_id/members");
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to retrieve room members for room '$roomId'.");
+            $this->logger->error("Error occurred while trying to retrieve room members for room '$room_id'.");
             return [];
         }
 
         return $response->getResponseDataValue("members");
     }
 
-    public function inviteUserToRoom(MatrixUser $matrixUser, MatrixRoom $matrixRoom, ?int $powerLevel = null): bool
+    public function inviteUserToRoom(MatrixUser $matrix_user, MatrixRoom $matrix_room, ?int $power_level = null): bool
     {
-        if ($matrixRoom->isMember($matrixUser)) {
-            if ($powerLevel !== null) {
-                $this->addUserPowerLevelOnRoom($matrixRoom, $matrixUser->getId(), $powerLevel);
+        if ($matrix_room->isMember($matrix_user)) {
+            if ($power_level !== null) {
+                $this->addUserPowerLevelOnRoom($matrix_room, $matrix_user->getId(), $power_level);
             }
             return true;
         }
         try {
             $response = $this->sendRequest(
-                "/_matrix/client/v3/rooms/{$matrixRoom->getId()}/invite",
+                "/_matrix/client/v3/rooms/{$matrix_room->getId()}/invite",
                 true,
                 "POST",
                 [
-                    "user_id" => $matrixUser->getId(),
+                    "user_id" => $matrix_user->getId(),
                 ],
                 true
             );
             $success = $response->getStatusCode() === 200;
 
-            if ($success && $powerLevel !== null) {
-                $this->addUserPowerLevelOnRoom($matrixRoom, $matrixUser->getId(), $powerLevel);
+            if ($success && $power_level !== null) {
+                $this->addUserPowerLevelOnRoom($matrix_room, $matrix_user->getId(), $power_level);
             }
 
             return $success;
         } catch (MatrixApiException) {
-            $roomType = $matrixRoom instanceof MatrixSpace ? "space" : "room";
+            $room_type = $matrix_room instanceof MatrixSpace ? "space" : "room";
 
             $this->logger->error(sprintf(
-                "Error occurred while trying to invite user '%s' to $roomType '%s'",
-                $matrixUser->getId(),
-                $matrixRoom->getId()
+                "Error occurred while trying to invite user '%s' to $room_type '%s'",
+                $matrix_user->getId(),
+                $matrix_room->getId()
             ));
             return false;
         }
     }
 
     /*
-        public function addUserToRoom(MatrixUser $matrixUser, MatrixRoom $matrixRoom): bool
+        public function addUserToRoom(MatrixUser $matrix_user, MatrixRoom $matrix_room): bool
         {
             try {
                 $response = $this->sendRequest(
-                    "/_synapse/admin/v1/join/{$matrixRoom->getId()}",
+                    "/_synapse/admin/v1/join/{$matrix_room->getId()}",
                     true,
                     "POST",
                     [
-                        "user_id" => $matrixUser->getId(),
+                        "user_id" => $matrix_user->getId(),
                     ],
                 );
             } catch (MatrixApiException $ex) {
@@ -346,15 +346,15 @@ class MatrixApi
             return true;
         }
     */
-    public function userExists(string $matrixUserId): bool
+    public function userExists(string $matrix_user_id): bool
     {
         try {
             return $this->sendRequest(
-                "/_synapse/admin/v2/users/$matrixUserId"
+                "/_synapse/admin/v2/users/$matrix_user_id"
             )->getResponseData() !== [];
         } catch (MatrixApiException $ex) {
             if ($ex->getErrorCode() !== "M_NOT_FOUND") {
-                $this->logger->error("Error occurred while trying to check if user '$matrixUserId' exists.");
+                $this->logger->error("Error occurred while trying to check if user '$matrix_user_id' exists.");
             }
             return false;
         }
@@ -388,22 +388,22 @@ class MatrixApi
         }
     }
 
-    public function getUser(string $matrixUserId): MatrixUser
+    public function getUser(string $matrix_user_id): MatrixUser
     {
         $exists = false;
-        $displayName = "";
+        $display_name = "";
         try {
-            $profile = $this->getMatrixUserProfile($matrixUserId);
+            $profile = $this->getMatrixUserProfile($matrix_user_id);
             $exists = true;
-            $displayName = $profile["displayname"];
+            $display_name = $profile["displayname"];
         } catch (MatrixApiException) {
             //Assume account not yet created
         }
 
-        return new MatrixUser($matrixUserId, $displayName, $exists);
+        return new MatrixUser($matrix_user_id, $display_name, $exists);
     }
 
-    public function removeUserFromRoom(string $matrixUserId, MatrixRoom $room, string $reason): bool
+    public function removeUserFromRoom(string $matrix_user_id, MatrixRoom $room, string $reason): bool
     {
         try {
             $this->sendRequest(
@@ -412,18 +412,18 @@ class MatrixApi
                 "POST",
                 [
                     "reason" => $reason,
-                    "user_id" => $matrixUserId,
+                    "user_id" => $matrix_user_id,
                 ],
                 true
             );
 
-            $this->removeUserPowerLevelOnRoom($room, $matrixUserId);
+            $this->removeUserPowerLevelOnRoom($room, $matrix_user_id);
 
             return true;
         } catch (MatrixApiException) {
             $this->logger->error(sprintf(
                 "Error occurred while trying to remove user '%s' from room '%s' with reason '%s'.",
-                $matrixUserId,
+                $matrix_user_id,
                 $room->getId(),
                 $reason
             ));
@@ -431,26 +431,26 @@ class MatrixApi
         }
     }
 
-    public function changePassword(string $matrixUserId, $newPassword): bool
+    public function changePassword(string $matrix_user_id, $new_password): bool
     {
         try {
             //Trying to update a non-existing user will create a new user.
-            if (!$this->userExists($matrixUserId)) {
+            if (!$this->userExists($matrix_user_id)) {
                 return false;
             }
 
             $this->sendRequest(
-                "/_synapse/admin/v2/users/$matrixUserId",
+                "/_synapse/admin/v2/users/$matrix_user_id",
                 true,
                 "PUT",
                 [
-                    "password" => $newPassword,
+                    "password" => $new_password,
                     "logout_devices" => true
                 ],
             );
             return true;
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to change password of user '$matrixUserId'");
+            $this->logger->error("Error occurred while trying to change password of user '$matrix_user_id'");
             return false;
         }
     }
@@ -459,16 +459,16 @@ class MatrixApi
     {
         try {
             //Kick users before removing room, otherwise users are not removed from the room (except user that created the room)
-            foreach ($room->getMembers() as $matrixAccountId) {
-                if ($matrixAccountId === $this->getRestApiUser()->getId()) {
+            foreach ($room->getMembers() as $matrix_account_id) {
+                if ($matrix_account_id === $this->getRestApiUser()->getId()) {
                     //skip the user that created the room
                     continue;
                 }
-                if (!$this->removeUserFromRoom($matrixAccountId, $room, "Room deleted")) {
+                if (!$this->removeUserFromRoom($matrix_account_id, $room, "Room deleted")) {
                     $this->logger->error(sprintf(
                         "Error occurred while trying to delete room '%s'. Unable to remove user '%s'. From room before deleting room. Room may still exist after deletion as not every user was removed first",
                         $room->getId(),
-                        $matrixAccountId
+                        $matrix_account_id
                     ));
                 }
             }
@@ -486,94 +486,94 @@ class MatrixApi
         return true;
     }
 
-    public function apiTokenLogin(string $apiToken): ?MatrixUser
+    public function apiTokenLogin(string $api_token): ?MatrixUser
     {
         try {
-            $response = $this->sendRequest("/_matrix/client/v3/account/whoami", true, "GET", [], false, $apiToken);
+            $response = $this->sendRequest("/_matrix/client/v3/account/whoami", true, "GET", [], false, $api_token);
         } catch (MatrixApiException) {
             $this->logger->error("Error occurred while trying to login user with api-token");
             return null;
         }
 
-        $userId = $response->getResponseDataValue("user_id");
+        $user_id = $response->getResponseDataValue("user_id");
 
         try {
-            $matrixUserProfile = $this->getMatrixUserProfile($userId);
-            $displayName = $matrixUserProfile["displayname"];
+            $matrix_user_profile = $this->getMatrixUserProfile($user_id);
+            $display_name = $matrix_user_profile["displayname"];
         } catch (MatrixApiException) {
-            $displayName = "";
-            $this->logger->error("Error occurred while trying to retrieve profile for user '$userId'. Assuming displayname as empty");
+            $display_name = "";
+            $this->logger->error("Error occurred while trying to retrieve profile for user '$user_id'. Assuming displayname as empty");
         }
 
         return (new MatrixUser(
-            $userId,
-            $displayName,
+            $user_id,
+            $display_name,
             true
         ))
-            ->setAccessToken($apiToken)
+            ->setAccessToken($api_token)
             ->setDeviceId($response->getResponseDataValue("device_id"));
     }
 
     /**
      * ToDo: In the future this may no longer be usuable (https://github.com/matrix-org/matrix-spec-proposals/blob/hughns/delegated-oidc-architecture/proposals/3861-delegated-oidc-architecture.md)
      */
-    public function login(string $username, string $password, string $deviceId): ?MatrixUser
+    public function login(string $username, string $password, string $device_id): ?MatrixUser
     {
         try {
             $response = $this->sendRequest("/_matrix/client/v3/login", false, "POST", [
                 "type" => "m.login.password",
                 "user" => $username,
                 "password" => $password,
-                "device_id" => $deviceId
+                "device_id" => $device_id
             ]);
         } catch (MatrixApiException) {
             $this->logger->error("Error occurred while trying to login user with username '$username'");
             return null;
         }
 
-        $userId = $response->getResponseDataValue("user_id");
+        $user_id = $response->getResponseDataValue("user_id");
 
         try {
-            $matrixUserProfile = $this->getMatrixUserProfile($userId);
-            $displayName = $matrixUserProfile["displayname"];
+            $matrix_user_profile = $this->getMatrixUserProfile($user_id);
+            $display_name = $matrix_user_profile["displayname"];
         } catch (MatrixApiException) {
-            $displayName = "";
-            $this->logger->error("Error occurred while trying to retrieve profile for user '$userId'. Assuming displayname as empty");
+            $display_name = "";
+            $this->logger->error("Error occurred while trying to retrieve profile for user '$user_id'. Assuming displayname as empty");
         }
 
         return (new MatrixUser(
-            $userId,
-            $displayName,
+            $user_id,
+            $display_name,
             true
         ))
             ->setAccessToken($response->getResponseDataValue("access_token"))
-            ->setDeviceId($deviceId);
+            ->setDeviceId($device_id);
     }
 
     /**
      * ToDo: In the future this may no longer be usuable (https://github.com/matrix-org/matrix-spec-proposals/blob/hughns/delegated-oidc-architecture/proposals/3861-delegated-oidc-architecture.md)
      */
-    public function loginUserWithAdmin(string $matrixUserId): ?MatrixUser
+    public function loginUserWithAdmin(string $matrix_user_id): ?MatrixUser
     {
         try {
             $this->sendRequest(
-                "/_synapse/admin/v1/users/$matrixUserId/login",
+                "/_synapse/admin/v1/users/$matrix_user_id/login",
                 true,
                 "POST"
             );
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to login into user '$matrixUserId' through the Admin-API");
+            $this->logger->error("Error occurred while trying to login into user '$matrix_user_id' through the Admin-API");
             return null;
         }
 
         try {
-            $displayName = $this->getMatrixUserProfile($matrixUserId)["displayname"];
+            $display_name = $this->getMatrixUserProfile($matrix_user_id)["displayname"];
         } catch (MatrixApiException) {
-            $displayName = "";
-            $this->logger->error("Error occurred while trying to retrieve profile for user '$matrixUserId'. Assuming displayname as empty");
+            $display_name = "";
+            $this->logger->error("Error occurred while trying to retrieve profile for user '$matrix_user_id'. Assuming displayname as empty");
         }
 
-        return (new MatrixUser($matrixUserId, $displayName, true));
+        return (new MatrixUser($matrix_user_id, $display_name, true));
     }
 
     public function createSpace(string $name): ?MatrixSpace
@@ -616,12 +616,12 @@ class MatrixApi
             return null;
         }
 
-        $matrixRoomId = $response->getResponseDataValue("room_id");
+        $matrix_room_id = $response->getResponseDataValue("room_id");
 
         return new MatrixSpace(
-            $matrixRoomId,
+            $matrix_room_id,
             $name,
-            $this->getRoomMembers($matrixRoomId)
+            $this->getRoomMembers($matrix_room_id)
         );
     }
 
@@ -644,12 +644,12 @@ class MatrixApi
     /**
      * @return MatrixRoom[]
      */
-    public function getRooms(?string $searchTerm = null, bool $withMembers = true, string $type = null): array
+    public function getRooms(?string $search_term = null, bool $with_members = true, string $type = null): array
     {
         try {
             $response = $this->sendRequest(
                 "/_synapse/admin/v1/rooms"
-                . ($searchTerm ? "?search_term=" . urlencode($searchTerm) : "")
+                . ($search_term ? "?search_term=" . urlencode($search_term) : "")
             );
         } catch (MatrixApiException $ex) {
             $this->logger->error("Error occurred trying to determine spaces for autocomplete. Ex.: {$ex->getMessage()}");
@@ -657,25 +657,25 @@ class MatrixApi
         }
 
         $rooms = [];
-        foreach ($response->getResponseData()["rooms"] as $roomData) {
-            $matrixRoomId = $roomData["room_id"];
+        foreach ($response->getResponseData()["rooms"] as $room_data) {
+            $matrix_room_id = $room_data["room_id"];
 
-            if ($type !== null && ($roomData["room_type"] ?? null) !== $type) {
+            if ($type !== null && ($room_data["room_type"] ?? null) !== $type) {
                 continue;
             }
 
             if ($type === "m.space") {
                 $rooms[] = new MatrixSpace(
-                    $matrixRoomId,
-                    $roomData["name"] ?? "",
-                    $withMembers ? $this->getRoomMembers($matrixRoomId) : []
+                    $matrix_room_id,
+                    $room_data["name"] ?? "",
+                    $with_members ? $this->getRoomMembers($matrix_room_id) : []
                 );
                 continue;
             }
             $rooms[] = new MatrixRoom(
-                $matrixRoomId,
-                $roomData["name"] ?? "",
-                $withMembers ? $this->getRoomMembers($matrixRoomId) : []
+                $matrix_room_id,
+                $room_data["name"] ?? "",
+                $with_members ? $this->getRoomMembers($matrix_room_id) : []
             );
         }
 
@@ -685,10 +685,10 @@ class MatrixApi
     /**
      * @throws MatrixApiException
      */
-    protected function getRoomState(MatrixRoom $room, string $eventType, string $stateKey = ""): array
+    protected function getRoomState(MatrixRoom $room, string $event_type, string $state_key = ""): array
     {
         $response = $this->sendRequest(
-            "/_matrix/client/v3/rooms/{$room->getId()}/state/$eventType" . ($stateKey ? "/$stateKey" : ""),
+            "/_matrix/client/v3/rooms/{$room->getId()}/state/$event_type" . ($state_key ? "/$state_key" : ""),
             true,
             "GET",
             [],
@@ -703,11 +703,11 @@ class MatrixApi
     protected function putRoomStateEvent(
         MatrixRoom $room,
         array $data,
-        string $eventType,
-        string $stateKey = ""
+        string $event_type,
+        string $state_key = ""
     ): MatrixApiResponse {
         return $this->sendRequest(
-            "/_matrix/client/v3/rooms/{$room->getId()}/state/$eventType" . ($stateKey ? "/$stateKey" : ""),
+            "/_matrix/client/v3/rooms/{$room->getId()}/state/$event_type" . ($state_key ? "/$state_key" : ""),
             true,
             "PUT",
             $data,
@@ -715,13 +715,13 @@ class MatrixApi
         );
     }
 
-    public function getStatusOfUserInRoom(MatrixRoom $room, string $matrixUserId): string
+    public function getStatusOfUserInRoom(MatrixRoom $room, string $matrix_user_id): string
     {
         try {
-            $state = $this->getRoomState($room, "m.room.member", $matrixUserId);
+            $state = $this->getRoomState($room, "m.room.member", $matrix_user_id);
             return $state["membership"];
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to retrieve status of user '$matrixUserId' in room '{$room->getId()}'.");
+            $this->logger->error("Error occurred while trying to retrieve status of user '$matrix_user_id' in room '{$room->getId()}'.");
             return ChatController::USER_STATUS_UNKNOWN;
         }
     }
@@ -742,78 +742,78 @@ class MatrixApi
             $state["users"] = [];
         }
 
-        $matrixUserPowerLevelMap = [];
-        foreach ($state["users"] as $matrixUserId => $powerLevel) {
-            $matrixUserPowerLevelMap[] = new MatrixUserPowerLevel($matrixUserId, $powerLevel);
+        $matrix_user_power_level_map = [];
+        foreach ($state["users"] as $matrix_user_id => $power_level) {
+            $matrix_user_power_level_map[] = new MatrixUserPowerLevel($matrix_user_id, $power_level);
         }
-        return $matrixUserPowerLevelMap;
+        return $matrix_user_power_level_map;
     }
 
-    public function removeUserPowerLevelOnRoom(MatrixRoom $room, string $matrixUserId): bool
+    public function removeUserPowerLevelOnRoom(MatrixRoom $room, string $matrix_user_id): bool
     {
-        $currentPowerLevelMap = $this->getUserPowerLevelOnRoom($room);
-        if ($currentPowerLevelMap === []) {
+        $current_power_level_map = $this->getUserPowerLevelOnRoom($room);
+        if ($current_power_level_map === []) {
             return true;
         }
 
-        $newPowerLevelMap = [];
-        foreach ($currentPowerLevelMap as $userPowerLevel) {
-            if ($userPowerLevel->getMatrixUserId() === $matrixUserId) {
+        $new_power_level_map = [];
+        foreach ($current_power_level_map as $user_power_level) {
+            if ($user_power_level->getMatrixUserId() === $matrix_user_id) {
                 continue;
             }
 
-            $newPowerLevelMap[] = $userPowerLevel;
+            $new_power_level_map[] = $user_power_level;
         }
 
-        if (count($newPowerLevelMap) < count($currentPowerLevelMap)) {
-            return $this->setUserPowerLevelOnRoom($room, $newPowerLevelMap);
+        if (count($new_power_level_map) < count($current_power_level_map)) {
+            return $this->setUserPowerLevelOnRoom($room, $new_power_level_map);
         }
 
         return true;
     }
 
-    public function addUserPowerLevelOnRoom(MatrixRoom $room, string $matrixUserId, int $powerLevel): bool
+    public function addUserPowerLevelOnRoom(MatrixRoom $room, string $matrix_user_id, int $power_level): bool
     {
-        $currentPowerLevelMap = $this->getUserPowerLevelOnRoom($room);
-        if ($currentPowerLevelMap === []) {
+        $current_power_level_map = $this->getUserPowerLevelOnRoom($room);
+        if ($current_power_level_map === []) {
             return false;
         }
 
-        $changedMap = false;
-        $userPowerLevelAlreadyDefined = false;
-        foreach ($currentPowerLevelMap as $userPowerLevel) {
-            if ($userPowerLevel->getMatrixUserId() === $matrixUserId) {
-                $userPowerLevelAlreadyDefined = true;
-                if ($userPowerLevel->getPowerLevel() !== $powerLevel) {
-                    $changedMap = true;
-                    $userPowerLevel->setPowerLevel($powerLevel);
+        $changed_map = false;
+        $user_power_level_already_defined = false;
+        foreach ($current_power_level_map as $user_power_level) {
+            if ($user_power_level->getMatrixUserId() === $matrix_user_id) {
+                $user_power_level_already_defined = true;
+                if ($user_power_level->getPowerLevel() !== $power_level) {
+                    $changed_map = true;
+                    $user_power_level->setPowerLevel($power_level);
                 }
                 break;
             }
         }
 
-        if (!$userPowerLevelAlreadyDefined) {
-            $currentPowerLevelMap[] = new MatrixUserPowerLevel($matrixUserId, $powerLevel);
-            $changedMap = true;
+        if (!$user_power_level_already_defined) {
+            $current_power_level_map[] = new MatrixUserPowerLevel($matrix_user_id, $power_level);
+            $changed_map = true;
         }
 
-        if ($changedMap) {
-            return $this->setUserPowerLevelOnRoom($room, $currentPowerLevelMap);
+        if ($changed_map) {
+            return $this->setUserPowerLevelOnRoom($room, $current_power_level_map);
         }
 
         return false;
     }
 
     /**
-     * @param MatrixUserPowerLevel|MatrixUserPowerLevel[] $matrixUserPowerLevelMap
+     * @param MatrixUserPowerLevel|MatrixUserPowerLevel[] $matrix_user_power_level_map
      */
-    public function setUserPowerLevelOnRoom(MatrixRoom $room, array|MatrixUserPowerLevel $matrixUserPowerLevelMap): bool
+    public function setUserPowerLevelOnRoom(MatrixRoom $room, array|MatrixUserPowerLevel $matrix_user_power_level_map): bool
     {
-        if (!is_array($matrixUserPowerLevelMap)) {
-            $matrixUserPowerLevelMap = [$matrixUserPowerLevelMap];
+        if (!is_array($matrix_user_power_level_map)) {
+            $matrix_user_power_level_map = [$matrix_user_power_level_map];
         }
 
-        if ($matrixUserPowerLevelMap === []) {
+        if ($matrix_user_power_level_map === []) {
             return false;
         }
 
@@ -828,27 +828,27 @@ class MatrixApi
             $state["users"] = [];
         }
 
-        foreach ($matrixUserPowerLevelMap as $matrixUserPowerLevel) {
-            $state["users"][$matrixUserPowerLevel->getMatrixUserId()] = $matrixUserPowerLevel->getPowerLevel();
+        foreach ($matrix_user_power_level_map as $matrix_user_power_level) {
+            $state["users"][$matrix_user_power_level->getMatrixUserId()] = $matrix_user_power_level->getPowerLevel();
         }
 
         try {
             $response = $this->putRoomStateEvent($room, $state, "m.room.power_levels");
             return $response->getStatusCode() === 200;
         } catch (MatrixApiException) {
-            $powerLevelsSetString = "";
-            foreach ($matrixUserPowerLevelMap as $matrixUserPowerLevel) {
-                $powerLevelsSetString .= "- {$matrixUserPowerLevel->getMatrixUserId()}: {$matrixUserPowerLevel->getPowerLevel()}\n";
+            $power_levels_set_string = "";
+            foreach ($matrix_user_power_level_map as $matrix_user_power_level) {
+                $power_levels_set_string .= "- {$matrix_user_power_level->getMatrixUserId()}: {$matrix_user_power_level->getPowerLevel()}\n";
             }
 
-            $this->logger->error("Error occurred while trying to set power levels on room '{$room->getId()}'. Power levels:\n$powerLevelsSetString");
+            $this->logger->error("Error occurred while trying to set power levels on room '{$room->getId()}'. Power levels:\n$power_levels_set_string");
             return false;
         }
     }
 
-    public function createRoom(string $name, bool $enableEncryption, ?MatrixSpace $parentSpace): ?MatrixRoom
+    public function createRoom(string $name, bool $enable_encryption, ?MatrixSpace $parent_space): ?MatrixRoom
     {
-        $initialState = [
+        $initial_state = [
             [
                 "type" => "m.room.history_visibility",
                 "content" => [
@@ -857,29 +857,29 @@ class MatrixApi
             ]
         ];
 
-        if ($parentSpace !== null) {
-            $initialState[] = [
+        if ($parent_space !== null) {
+            $initial_state[] = [
                 "type" => "m.space.parent",
                 "content" => [
                     "via" => [$this->plugin->getPluginConfig()->getMatrixServerName()],
                     "canonical" => true
                 ],
-                "state_key" => $parentSpace->getId()
+                "state_key" => $parent_space->getId()
             ];
         }
 
-        $initialState[] = [
+        $initial_state[] = [
             "type" => "m.room.join_rules",
             "content" => [
                 "join_rule" => "invite"
             ]
         ];
 
-        $postData = [
+        $post_data = [
             "name" => $name,
             "preset" => "private_chat",
             "visibility" => "private",
-            "initial_state" => $initialState,
+            "initial_state" => $initial_state,
             "power_level_content_override" => [
                 "ban" => 50,
                 "invite" => 50,
@@ -888,8 +888,8 @@ class MatrixApi
             ]
         ];
 
-        if ($enableEncryption) {
-            $postData["initial_state"][] = [
+        if ($enable_encryption) {
+            $post_data["initial_state"][] = [
                 "type" => "m.room.encryption",
                 "state_key" => "",
                 "content" => [
@@ -903,38 +903,38 @@ class MatrixApi
                 "/_matrix/client/v3/createRoom",
                 true,
                 "POST",
-                $postData,
+                $post_data,
                 true
             );
         } catch (MatrixApiException) {
-            $this->logger->error("Error occurred while trying to create room with name '$name' & assign to parent space '{$parentSpace->getId()}'");
+            $this->logger->error("Error occurred while trying to create room with name '$name' & assign to parent space '{$parent_space->getId()}'");
             return null;
         }
 
-        $matrixRoomId = $response->getResponseDataValue("room_id");
+        $matrix_room_id = $response->getResponseDataValue("room_id");
 
-        $matrixRoom = new MatrixRoom(
-            $matrixRoomId,
+        $matrix_room = new MatrixRoom(
+            $matrix_room_id,
             $name,
-            $this->getRoomMembers($matrixRoomId)
+            $this->getRoomMembers($matrix_room_id)
         );
 
-        if ($parentSpace && !$this->addRoomToSpace($parentSpace, $matrixRoom)) {
+        if ($parent_space && !$this->addRoomToSpace($parent_space, $matrix_room)) {
             $this->logger->error(sprintf(
                 "Room was created but adding room to space as a child failed. Room will not show up under Space '%s' (%s)",
-                $parentSpace->getName(),
-                $parentSpace->getId()
+                $parent_space->getName(),
+                $parent_space->getId()
             ));
         }
 
-        return $matrixRoom;
+        return $matrix_room;
     }
 
-    public function isOverrideRateLimit(MatrixUser $matrixUser): bool
+    public function isOverrideRateLimit(MatrixUser $matrix_user): bool
     {
         try {
             $response = $this->sendRequest(
-                "/_synapse/admin/v1/users/{$matrixUser->getId()}/override_ratelimit"
+                "/_synapse/admin/v1/users/{$matrix_user->getId()}/override_ratelimit"
             );
             return $response->getStatusCode() === 200
                 && $response->getResponseDataValue("messages_per_second") === 0
@@ -942,31 +942,31 @@ class MatrixApi
         } catch (MatrixApiException) {
             $this->logger->error(sprintf(
                 "Error occurred while trying to get overwrite_ratelimit for user '%s'",
-                $matrixUser->getId()
+                $matrix_user->getId()
             ));
             return false;
         }
     }
 
-    public function setOverrideRateLimit(MatrixUser $matrixUser, int $messagesPerSecond, int $burstCount): bool
+    public function setOverrideRateLimit(MatrixUser $matrix_user, int $messages_per_second, int $burst_count): bool
     {
         try {
             $response = $this->sendRequest(
-                "/_synapse/admin/v1/users/{$matrixUser->getId()}/override_ratelimit",
+                "/_synapse/admin/v1/users/{$matrix_user->getId()}/override_ratelimit",
                 true,
                 "POST",
                 [
-                    "messages_per_second" => $messagesPerSecond,
-                    "burst_count" => $burstCount
+                    "messages_per_second" => $messages_per_second,
+                    "burst_count" => $burst_count
                 ]
             );
             return $response->getStatusCode() === 200;
         } catch (MatrixApiException) {
             $this->logger->error(sprintf(
                 "Error occurred while trying to set overwrite_ratelimit for user '%s', messages_per_second = %s & burst_count = %s",
-                $matrixUser->getId(),
-                $messagesPerSecond,
-                $burstCount
+                $matrix_user->getId(),
+                $messages_per_second,
+                $burst_count
             ));
             return false;
         }
@@ -975,9 +975,9 @@ class MatrixApi
     /**
      * @throws MatrixApiException
      */
-    public function getMatrixUserProfile(string $matrixUserId): array
+    public function getMatrixUserProfile(string $matrix_user_id): array
     {
-        $response = $this->sendRequest("/_matrix/client/v3/profile/$matrixUserId", false, "GET", [], true);
+        $response = $this->sendRequest("/_matrix/client/v3/profile/$matrix_user_id", false, "GET", [], true);
 
         return [
             "avatar_url" => $response->getResponseDataValue("avatar_url") ?: "",
@@ -1002,8 +1002,8 @@ class MatrixApi
         return $this->getServerVersionInfo() !== null;
     }
 
-    protected function logApiError(string $apiCall, string $message, ?Exception $ex = null): void
+    protected function logApiError(string $api_call, string $message, ?Exception $ex = null): void
     {
-        $this->logger->error("Matrix API request to `{$this->getApiUrl($apiCall)}` failed. $message." . ($ex === null ? "" : " Ex.: {$ex->getMessage()}"));
+        $this->logger->error("Matrix API request to `{$this->getApiUrl($api_call)}` failed. $message." . ($ex === null ? "" : " Ex.: {$ex->getMessage()}"));
     }
 }

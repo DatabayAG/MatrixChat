@@ -41,18 +41,18 @@ class ChatMemberTable extends ilTable2GUI
 
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;
-    private readonly ilRbacReview $rbacReview;
-    private readonly Renderer $uiRenderer;
-    private readonly Factory $uiFactory;
+    private readonly ilRbacReview $rbac_review;
+    private readonly Renderer $ui_renderer;
+    private readonly Factory $ui_factory;
 
-    public function __construct(private readonly int $refId, private readonly ChatController $controller)
+    public function __construct(private readonly int $ref_id, private readonly ChatController $controller)
     {
         global $DIC;
         $this->dic = $DIC;
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->rbacReview = $this->dic->rbac()->review();
-        $this->uiRenderer = $this->dic->ui()->renderer();
-        $this->uiFactory = $this->dic->ui()->factory();
+        $this->rbac_review = $this->dic->rbac()->review();
+        $this->ui_renderer = $this->dic->ui()->renderer();
+        $this->ui_factory = $this->dic->ui()->factory();
 
         $this->setId(self::ID);
         $this->setTitle($this->plugin->txt("matrix.chat.members"));
@@ -68,7 +68,7 @@ class ChatMemberTable extends ilTable2GUI
 
         $this->setFormAction($this->controller->getCommandLink(
             ChatController::CMD_SHOW_CHAT_MEMBERS,
-            ["ref_id" => $this->refId],
+            ["ref_id" => $this->ref_id],
             true
         ));
         $this->setRowTemplate($this->plugin->assetsFile(PluginAsset::TEMPLATES, "table/tpl.chatMemberTable_row.html", false));
@@ -79,120 +79,120 @@ class ChatMemberTable extends ilTable2GUI
             $this->lng->txt("username") => "username",
             $this->lng->txt("role") => "role",
             $this->plugin->txt("matrix.chat.status") => "status",
-            $this->plugin->txt("matrix.user.account") => "matrixUserId",
+            $this->plugin->txt("matrix.user.account") => "matrix_user_id",
             $this->plugin->txt("matrix.chat.invite") => "",
         ]);
 
-        $this->setSelectAllCheckbox("userId");
-        if (!ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->refId))) {
+        $this->setSelectAllCheckbox("user_id");
+        if (!ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->ref_id))) {
             $this->addMultiCommand(
                 ChatController::getCommand(ChatController::CMD_INVITE_SELECTED_PARTICIPANTS),
                 $this->plugin->txt("matrix.chat.invite")
             );
         }
 
-        $this->setSelectAllCheckbox("userId");
+        $this->setSelectAllCheckbox("user_id");
         $this->initFilter();
     }
 
     private function addColumns(array $columns): void
     {
-        foreach ($columns as $text => $sortField) {
-            $this->addColumn($text, $sortField);
+        foreach ($columns as $text => $sort_field) {
+            $this->addColumn($text, $sort_field);
         }
     }
 
     /**
-     * @param ChatMember[] $chatMembers
+     * @param ChatMember[] $chat_members
      */
-    public function buildTableData(array $chatMembers): array
+    public function buildTableData(array $chat_members): array
     {
-        $tableData = [];
+        $table_data = [];
 
-        $objectOffline = ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->refId));
-        foreach ($this->filterData($chatMembers) as $chatMember) {
-            $inviteButton = null;
+        $object_offline = ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->ref_id));
+        foreach ($this->filterData($chat_members) as $chat_member) {
+            $invite_button = null;
             if (in_array(
-                $chatMember->getStatus(),
+                $chat_member->getStatus(),
                 [
                         ChatController::USER_STATUS_LEAVE,
                         ChatController::USER_STATUS_NO_INVITE,
                     ],
                 true
-            ) || ($chatMember->getStatus() === ChatController::USER_STATUS_QUEUE && $chatMember->getMatrixUserId())) {
-                $inviteButton = $this->uiFactory->button()->standard(
+            ) || ($chat_member->getStatus() === ChatController::USER_STATUS_QUEUE && $chat_member->getMatrixUserId())) {
+                $invite_button = $this->ui_factory->button()->standard(
                     $this->plugin->txt("matrix.chat.invite"),
                     $this->controller->getCommandLink(ChatController::CMD_INVITE_PARTICIPANT, [
-                        "ref_id" => $this->refId,
-                        "userId" => $chatMember->getUserId()
+                        "ref_id" => $this->ref_id,
+                        "user_id" => $chat_member->getUserId()
                     ]) . "&" . ilCtrlInterface::CMD_MODE_ASYNC
                 );
             }
 
-            $statusIcon = match ($chatMember->getStatus()) {
-                ChatController::USER_STATUS_JOIN => $this->uiFactory->symbol()->glyph()->apply(),
-                ChatController::USER_STATUS_INVITE, ChatController::USER_STATUS_QUEUE => $this->uiFactory->symbol()->glyph()->time(),
-                ChatController::USER_STATUS_LEAVE, ChatController::USER_STATUS_BAN => $this->uiFactory->symbol()->glyph()->close(),
-                default => $this->uiFactory->symbol()->glyph()->help(),
+            $status_icon = match ($chat_member->getStatus()) {
+                ChatController::USER_STATUS_JOIN => $this->ui_factory->symbol()->glyph()->apply(),
+                ChatController::USER_STATUS_INVITE, ChatController::USER_STATUS_QUEUE => $this->ui_factory->symbol()->glyph()->time(),
+                ChatController::USER_STATUS_LEAVE, ChatController::USER_STATUS_BAN => $this->ui_factory->symbol()->glyph()->close(),
+                default => $this->ui_factory->symbol()->glyph()->help(),
             };
 
-            $inviteText = "";
-            if ($inviteButton && $chatMember->getMatrixUserId()) {
-                $inviteText = "<span class='inviteButton-wrapper'>{$this->uiRenderer->render($inviteButton)}</span>";
-            } elseif (!$chatMember->getMatrixUserId()) {
-                $inviteText = $this->plugin->txt("matrix.chat.invite.notPossible");
+            $invite_text = "";
+            if ($invite_button && $chat_member->getMatrixUserId()) {
+                $invite_text = "<span class='inviteButton-wrapper'>{$this->ui_renderer->render($invite_button)}</span>";
+            } elseif (!$chat_member->getMatrixUserId()) {
+                $invite_text = $this->plugin->txt("matrix.chat.invite.notPossible");
             }
 
-            if ($objectOffline) {
-                $inviteText = $this->plugin->txt("matrix.chat.invite.notPossible.objectOffline");
+            if ($object_offline) {
+                $invite_text = $this->plugin->txt("matrix.chat.invite.notPossible.objectOffline");
             }
 
-            $tableData[] = [
+            $table_data[] = [
                 "checkbox" => ilLegacyFormElementsUtil::formCheckbox(
                     false,
                     "userId[]",
-                    (string) $chatMember->getUserId()
+                    (string) $chat_member->getUserId()
                 ),
-                "name" => $chatMember->getName(),
-                "username" => $chatMember->getLogin(),
-                "role" => $chatMember->getRoleText(),
-                "status" => $this->uiRenderer->render($statusIcon) . " " . $this->plugin->txt("matrix.user.status.{$chatMember->getStatus()}"),
-                "matrixUserId" => $chatMember->getMatrixUserId(),
-                "invite" => $inviteText
+                "name" => $chat_member->getName(),
+                "username" => $chat_member->getLogin(),
+                "role" => $chat_member->getRoleText(),
+                "status" => $this->ui_renderer->render($status_icon) . " " . $this->plugin->txt("matrix.user.status.{$chat_member->getStatus()}"),
+                "matrix_user_id" => $chat_member->getMatrixUserId(),
+                "invite" => $invite_text
             ];
         }
-        return $tableData;
+        return $table_data;
     }
 
     /**
-     * @param ChatMember[] $chatMembers
+     * @param ChatMember[] $chat_members
      * @return ChatMember[]
      */
-    private function filterData(array $chatMembers): array
+    private function filterData(array $chat_members): array
     {
-        $nameFilter = $this->getFilterValue($this->getFilterItemByPostVar("name"));
-        $roleFilter = $this->getFilterValue($this->getFilterItemByPostVar("role"));
+        $name_filter = $this->getFilterValue($this->getFilterItemByPostVar("name"));
+        $role_filter = $this->getFilterValue($this->getFilterItemByPostVar("role"));
 
-        $filteredChatMembers = [];
-        foreach ($chatMembers as $chatMember) {
-            if ($nameFilter === "" || str_contains($chatMember->getName(), $nameFilter)) {
-                $nameMatch = true;
+        $filtered_chat_members = [];
+        foreach ($chat_members as $chat_member) {
+            if ($name_filter === "" || str_contains($chat_member->getName(), $name_filter)) {
+                $name_match = true;
             } else {
-                $nameMatch = false;
+                $name_match = false;
             }
 
-            if ($roleFilter === "" || str_contains($chatMember->getRoleText(), $roleFilter)) {
-                $roleMatch = true;
+            if ($role_filter === "" || str_contains($chat_member->getRoleText(), $role_filter)) {
+                $role_match = true;
             } else {
-                $roleMatch = false;
+                $role_match = false;
             }
 
-            if ($nameMatch && $roleMatch) {
-                $filteredChatMembers[] = $chatMember;
+            if ($name_match && $role_match) {
+                $filtered_chat_members[] = $chat_member;
             }
         }
 
-        return $filteredChatMembers;
+        return $filtered_chat_members;
     }
 
     /**
@@ -202,16 +202,16 @@ class ChatMemberTable extends ilTable2GUI
     {
         $name = new ilTextInputGUI($this->lng->txt("name"), "name");
 
-        $roleOptions = [
+        $role_options = [
             "" => $this->lng->txt("all_roles")
         ];
-        foreach ($this->rbacReview->getLocalRoles($this->refId) as $localRoleId) {
-            $roleText = ilObjRole::_getTranslation(ilObjRole::_lookupTitle($localRoleId));
-            $roleOptions[$roleText] = $roleText;
+        foreach ($this->rbac_review->getLocalRoles($this->ref_id) as $local_role_id) {
+            $role_text = ilObjRole::_getTranslation(ilObjRole::_lookupTitle($local_role_id));
+            $role_options[$role_text] = $role_text;
         }
 
         $role = new ilSelectInputGUI($this->lng->txt("role"), "role");
-        $role->setOptions($roleOptions);
+        $role->setOptions($role_options);
         $this->setFilterCommand(ChatController::getCommand(ChatController::CMD_APPLY_MEMBER_TABLE_FILTER));
         $this->setResetCommand(ChatController::getCommand(ChatController::CMD_RESET_MEMBER_TABLE_FILTER));
         $this->addFilterItem($name);

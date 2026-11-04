@@ -42,9 +42,9 @@ readonly class MailTemplatesTable implements DataRetrieval
     private ilLanguage $lng;
     private ilMatrixChatPlugin $plugin;
     private Data $table;
-    private UiFactory $uiFactory;
-    private Renderer $uiRenderer;
-    private TableFactory $uiTableFactory;
+    private UiFactory $ui_factory;
+    private Renderer $ui_renderer;
+    private TableFactory $ui_table_factory;
     private ServerRequestInterface $request;
 
     public function __construct(
@@ -55,9 +55,9 @@ readonly class MailTemplatesTable implements DataRetrieval
 
         $this->plugin = ilMatrixChatPlugin::getInstance();
         $this->lng = $dic->language();
-        $this->uiFactory = $this->dic->ui()->factory();
-        $this->uiTableFactory = $this->uiFactory->table();
-        $this->uiRenderer = $this->dic->ui()->renderer();
+        $this->ui_factory = $this->dic->ui()->factory();
+        $this->ui_table_factory = $this->ui_factory->table();
+        $this->ui_renderer = $this->dic->ui()->renderer();
         $this->request = $this->dic->http()->request();
 
         $this->table = $this->buildTable();
@@ -87,17 +87,17 @@ readonly class MailTemplatesTable implements DataRetrieval
     private function buildTable(): Data
     {
 
-        return $this->uiTableFactory->data(
+        return $this->ui_table_factory->data(
             $this,
             $this->plugin->txt("config.mailTemplates.title"),
             [
-                "language" => $this->uiTableFactory->column()
+                "language" => $this->ui_table_factory->column()
                     ->text($this->lng->txt("language"))
                     ->withIsSortable(false),
-                "noMatrixAccount" => $this->uiTableFactory->column()
+                "noMatrixAccount" => $this->ui_table_factory->column()
                     ->text($this->plugin->txt("config.mailTemplates.template.noMatrixAccount"))
                     ->withIsSortable(false),
-                "matrixAccount" => $this->uiTableFactory->column()
+                "matrixAccount" => $this->ui_table_factory->column()
                     ->text($this->plugin->txt("config.mailTemplates.template.matrixAccount"))
                     ->withIsSortable(false)
             ]
@@ -106,42 +106,42 @@ readonly class MailTemplatesTable implements DataRetrieval
             ->withRequest($this->request);
     }
     /**
-     * @param array<string, array{matrixAccount: MailTemplate, noMatrixAccount: MailTemplate}> $mailTemplates
+     * @param array<string, array{matrixAccount: MailTemplate, noMatrixAccount: MailTemplate}> $mail_templates
      * @return list<array{language: string, matrixAccount: string, "noMatrixAccount": string}>
      */
-    private function buildTableRows(array $mailTemplates): array
+    private function buildTableRows(array $mail_templates): array
     {
-        $tableData = [];
-        foreach ($mailTemplates as $languageId => $mailTemplateData) {
-            $tableRow = [
-                "language" => $this->lng->txt("meta_l_$languageId"),
+        $table_data = [];
+        foreach ($mail_templates as $language_id => $mail_template_data) {
+            $table_row = [
+                "language" => $this->lng->txt("meta_l_$language_id"),
             ];
 
-            foreach ($mailTemplateData as $templateId => $mailTemplate) {
-                $button = $this->uiFactory->button()->standard(
+            foreach ($mail_template_data as $template_id => $mail_template) {
+                $button = $this->ui_factory->button()->standard(
                     $this->plugin->txt("config.mailTemplates.template.edit"),
                     $this->controller->getCommandLink(
                         MailTemplatesController::CMD_EDIT_MAIL_TEMPLATE,
                         [
-                            "language" => $languageId,
-                            "template" => $templateId
+                            "language" => $language_id,
+                            "template" => $template_id
                         ]
                     )
                 );
-                $tableRow[$templateId] = $this->uiRenderer->render($button) . (
-                    $mailTemplate->isExists()
+                $table_row[$template_id] = $this->ui_renderer->render($button) . (
+                    $mail_template->isExists()
                         ? ""
                         : "<span style='color: red;'>" . $this->plugin->txt("config.mailTemplates.template.notConfigured") . "</span>"
                 );
             }
 
-            $tableData[] = $tableRow;
+            $table_data[] = $table_row;
         }
-        return $tableData;
+        return $table_data;
     }
 
     public function render(): string
     {
-        return $this->uiRenderer->render($this->table);
+        return $this->ui_renderer->render($this->table);
     }
 }

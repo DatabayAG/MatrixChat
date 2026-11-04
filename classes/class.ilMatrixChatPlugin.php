@@ -38,13 +38,13 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
     public const string ID = "mcc";
 
     private static ?self $instance = null;
-    private ?PluginConfig $pluginConfig = null;
-    private readonly QueuedInvitesRepository $queuedInvitesRepo;
-    private readonly CourseSettingsRepository $courseSettingsRepo;
-    protected ?MatrixApi $matrixApi = null;
+    private ?PluginConfig $plugin_config = null;
+    private readonly QueuedInvitesRepository $queued_invites_repo;
+    private readonly CourseSettingsRepository $course_settings_repo;
+    protected ?MatrixApi $matrix_api = null;
     public Container $dic;
     public ilSetting $settings;
-    private readonly UiUtil $uiUtil;
+    private readonly UiUtil $ui_util;
     private readonly ilObjUser $user;
     private readonly ilLogger $logger;
 
@@ -53,9 +53,9 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         global $DIC;
         $this->dic = $DIC;
         $this->settings = new ilSetting(self::class);
-        $this->queuedInvitesRepo = QueuedInvitesRepository::getInstance($this->dic->database());
-        $this->courseSettingsRepo = CourseSettingsRepository::getInstance($this->dic->database());
-        $this->uiUtil = new UiUtil();
+        $this->queued_invites_repo = QueuedInvitesRepository::getInstance($this->dic->database());
+        $this->course_settings_repo = CourseSettingsRepository::getInstance($this->dic->database());
+        $this->ui_util = new UiUtil();
         $this->user = $this->dic->user();
         $this->logger = $this->dic->logger()->root();
         parent::__construct($db, $component_repository, $id);
@@ -69,9 +69,9 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
 
         global $DIC;
 
-        /** @var ilComponentFactory $componentFactory */
-        $componentFactory = $DIC["component.factory"];
-        self::$instance = $componentFactory->getPlugin(self::ID);
+        /** @var ilComponentFactory $component_factory */
+        $component_factory = $DIC["component.factory"];
+        self::$instance = $component_factory->getPlugin(self::ID);
         return self::$instance;
     }
 
@@ -80,31 +80,31 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         return str_replace(ILIAS_ABSOLUTE_PATH . "/public/", "", realpath($this->getDirectory()));
     }
 
-    public function assetsFile(PluginAsset $assetType, string $file, bool $relative = true): string
+    public function assetsFile(PluginAsset $asset_type, string $file, bool $relative = true): string
     {
-        $basePath = $relative ? $this->getRelativeDirectory() : $this->getDirectory();
-        return $basePath . "/assets/" . $assetType->value . "/" . $file;
+        $base_path = $relative ? $this->getRelativeDirectory() : $this->getDirectory();
+        return $base_path . "/assets/" . $asset_type->value . "/" . $file;
     }
 
     public function getUsernameSchemeVariables(): array
     {
-        $truncateLoginVariableLength = $this->getPluginConfig()->getTruncateLoginVariableLength();
-        $truncateExternalAccountVariableLength = $this->getPluginConfig()->getTruncateExternalAccountVariableLength();
+        $truncate_login_variable_length = $this->getPluginConfig()->getTruncateLoginVariableLength();
+        $truncate_external_account_variable_length = $this->getPluginConfig()->getTruncateExternalAccountVariableLength();
         return [
             "CLIENT_ID" => CLIENT_ID,
-            "LOGIN" => $truncateLoginVariableLength <= 0
+            "LOGIN" => $truncate_login_variable_length <= 0
                 ? $this->user->getLogin()
                 : mb_substr(
                     $this->user->getLogin(),
                     0,
-                    -$truncateLoginVariableLength
+                    -$truncate_login_variable_length
                 ),
-            "EXTERNAL_ACCOUNT" => $truncateExternalAccountVariableLength <= 0
+            "EXTERNAL_ACCOUNT" => $truncate_external_account_variable_length <= 0
                 ? $this->user->getExternalAccount()
                 : mb_substr(
                     $this->user->getExternalAccount(),
                     0,
-                    -$truncateExternalAccountVariableLength
+                    -$truncate_external_account_variable_length
                 )
         ];
     }
@@ -131,25 +131,25 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         $DIC->ctrl()->redirectByClass("ilDashboardGUI", "show");
     }
 
-    public function isUserAdmin(?int $userId = null, ?int $roleId = null): bool
+    public function isUserAdmin(?int $user_id = null, ?int $role_id = null): bool
     {
-        $userId ??= $this->user->getId();
+        $user_id ??= $this->user->getId();
 
-        if ($roleId === null) {
+        if ($role_id === null) {
             if (defined("SYSTEM_ROLE_ID")) {
-                $roleId = (int) SYSTEM_ROLE_ID;
+                $role_id = (int) SYSTEM_ROLE_ID;
             } else {
-                $roleId = 2;
+                $role_id = 2;
             }
         }
 
-        $roleIds = [];
+        $role_ids = [];
 
-        foreach ($this->dic->rbac()->review()->assignedGlobalRoles($userId) as $id) {
-            $roleIds[] = (int) $id;
+        foreach ($this->dic->rbac()->review()->assignedGlobalRoles($user_id) as $id) {
+            $role_ids[] = (int) $id;
         }
 
-        return in_array($roleId, $roleIds, true);
+        return in_array($role_id, $role_ids, true);
     }
 
     public function isAtLeastIlias6(): bool
@@ -161,22 +161,22 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
     {
         if (!$this->isActive()) {
             global $DIC;
-            $this->uiUtil->sendFailure($this->txt("general.plugin.notActivated"), true);
+            $this->ui_util->sendFailure($this->txt("general.plugin.notActivated"), true);
             $DIC->ctrl()->redirectByClass(ilObjComponentSettingsGUI::class, "view");
         }
     }
 
     public function getMatrixApi(): MatrixApi
     {
-        if (!$this->matrixApi && $this->isActive()) {
-            $this->matrixApi = new MatrixApi(
+        if (!$this->matrix_api && $this->isActive()) {
+            $this->matrix_api = new MatrixApi(
                 $this->getPluginConfig(),
                 200,
                 $this,
                 $this->logger
             );
         }
-        return $this->matrixApi;
+        return $this->matrix_api;
     }
 
     protected function beforeUninstall(): bool
@@ -187,10 +187,10 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
 
     public function getPluginConfig(): PluginConfig
     {
-        if (!$this->pluginConfig && $this->isActive()) {
-            $this->pluginConfig = (new PluginConfig($this->settings))->load();
+        if (!$this->plugin_config && $this->isActive()) {
+            $this->plugin_config = (new PluginConfig($this->settings))->load();
         }
-        return $this->pluginConfig;
+        return $this->plugin_config;
     }
 
     public function handleEvent(string $a_component, string $a_event, $a_parameter): void
@@ -201,31 +201,31 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
 
         if ($a_event === "delete") {
             try {
-                $matrixApi = $this->getMatrixApi();
+                $matrix_api = $this->getMatrixApi();
                 /**
                  * @var ilObjCourse|ilObjGroup $object
                  */
                 $object = $a_parameter["object"];
 
-                $refId = $object->getRefId();
-                $courseSettings = $this->courseSettingsRepo->read($refId);
+                $ref_id = $object->getRefId();
+                $course_settings = $this->course_settings_repo->read($ref_id);
 
                 /*
                 //ToDo: Delete room when object deleted?
-                if ($courseSettings->getMatrixRoomId()) {
-                    $room = $matrixApi->getRoom($courseSettings->getMatrixRoomId());
-                    if ($room && !$matrixApi->deleteRoom($room, "Object deleted", true, true)) {
-                        $this->logger->warning("Error occurred trying to delete room for object with ref_id '$refId' after object was deleted");
+                if ($course_settings->getMatrixRoomId()) {
+                    $room = $matrix_api->getRoom($course_settings->getMatrixRoomId());
+                    if ($room && !$matrix_api->deleteRoom($room, "Object deleted", true, true)) {
+                        $this->logger->warning("Error occurred trying to delete room for object with ref_id '$ref_id' after object was deleted");
                     }
                 }
                 */
-                if ($courseSettings->getMatrixRoomId() && !$this->courseSettingsRepo->delete($courseSettings)) {
-                    $this->logger->warning("Error occurred trying to delete settings for object with ref_id '$refId' after object was deleted");
+                if ($course_settings->getMatrixRoomId() && !$this->course_settings_repo->delete($course_settings)) {
+                    $this->logger->warning("Error occurred trying to delete settings for object with ref_id '$ref_id' after object was deleted");
                     return;
                 }
-                foreach ($this->queuedInvitesRepo->readAllByRefId($refId) as $userRoomAddQueue) {
-                    if (!$this->queuedInvitesRepo->delete($userRoomAddQueue)) {
-                        $this->logger->warning("Error occurred trying to delete queued invited for object with ref_id '$refId' after object was deleted");
+                foreach ($this->queued_invites_repo->readAllByRefId($ref_id) as $user_room_add_queue) {
+                    if (!$this->queued_invites_repo->delete($user_room_add_queue)) {
+                        $this->logger->warning("Error occurred trying to delete queued invited for object with ref_id '$ref_id' after object was deleted");
                     }
                 }
             } catch (Throwable) {
@@ -238,7 +238,7 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
             return;
         }
 
-        $objId = (int) $a_parameter["obj_id"];
+        $obj_id = (int) $a_parameter["obj_id"];
 
         if ($a_event === "update") {
             /**
@@ -246,77 +246,77 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
              */
             $object = $a_parameter["object"];
 
-            $oldOfflineStatus = ilObject::lookupOfflineStatus($objId);
-            $newOfflineStatus = $object->getOfflineStatus();
+            $old_offline_status = ilObject::lookupOfflineStatus($obj_id);
+            $new_offline_status = $object->getOfflineStatus();
 
-            if ($newOfflineStatus !== $oldOfflineStatus && !$newOfflineStatus) {
-                $userIds = $object->getMembersObject()->getParticipants();
+            if ($new_offline_status !== $old_offline_status && !$new_offline_status) {
+                $user_ids = $object->getMembersObject()->getParticipants();
             } else {
                 return;
             }
         } else {
-            $userIds = [(int) $a_parameter["usr_id"]];
+            $user_ids = [(int) $a_parameter["usr_id"]];
         }
 
-        $matrixApi = $this->getMatrixApi();
+        $matrix_api = $this->getMatrixApi();
 
-        $rooms = $this->findMatrixRoomsLinkedToObjId($objId, $a_event, $matrixApi);
+        $rooms = $this->findMatrixRoomsLinkedToObjId($obj_id, $a_event, $matrix_api);
         if ($rooms === []) {
-            $this->logger->warning("Unable to continue handling event '$a_event'. No room(s) were found using the obj-id '$objId'");
+            $this->logger->warning("Unable to continue handling event '$a_event'. No room(s) were found using the obj-id '$obj_id'");
             return;
         }
 
-        /** @var array<string, MatrixSpace> $spaceCache */
-        $spaceCache = [];
-        foreach ($userIds as $userId) {
-            $user = new ilObjUser($userId);
-            $userConfig = (new UserConfig($user))->load();
+        /** @var array<string, MatrixSpace> $space_cache */
+        $space_cache = [];
+        foreach ($user_ids as $user_id) {
+            $user = new ilObjUser($user_id);
+            $user_config = (new UserConfig($user))->load();
 
-            $matrixUserId = $userConfig->getMatrixUserId();
-            if ($matrixUserId) {
-                $matrixUser = $this->getMatrixApi()->getUser($matrixUserId);
+            $matrix_user_id = $user_config->getMatrixUserId();
+            if ($matrix_user_id) {
+                $matrix_user = $this->getMatrixApi()->getUser($matrix_user_id);
             } else {
-                $matrixUser = null;
+                $matrix_user = null;
             }
 
-            foreach ($rooms as $objRefId => $room) {
-                $participants = ilParticipants::getInstance($objRefId);
+            foreach ($rooms as $obj_ref_id => $room) {
+                $participants = ilParticipants::getInstance($obj_ref_id);
 
-                $courseSettings = $this->courseSettingsRepo->read($objRefId);
+                $course_settings = $this->course_settings_repo->read($obj_ref_id);
                 $space = null;
-                if ($courseSettings->getMatrixSpaceId()) {
-                    if (isset($spaceCache[$courseSettings->getMatrixSpaceId()])) {
-                        $space = $spaceCache[$courseSettings->getMatrixSpaceId()];
+                if ($course_settings->getMatrixSpaceId()) {
+                    if (isset($space_cache[$course_settings->getMatrixSpaceId()])) {
+                        $space = $space_cache[$course_settings->getMatrixSpaceId()];
                     } else {
-                        $space = $matrixApi->getSpace($courseSettings->getMatrixSpaceId());
-                        $spaceCache[$courseSettings->getMatrixSpaceId()] = $space;
+                        $space = $matrix_api->getSpace($course_settings->getMatrixSpaceId());
+                        $space_cache[$course_settings->getMatrixSpaceId()] = $space;
                     }
 
                     if (!$space) {
                         $this->logger->warning(sprintf(
                             "Unable to continue handling event '%s'. Space id configured for object with ref-id '%s' but no space found.",
                             $a_event,
-                            $objRefId
+                            $obj_ref_id
                         ));
                     }
                 }
                 if ($a_event === "addParticipant" || $a_event === "update") {
                     $this->inviteParticipant(
                         $user,
-                        $objRefId,
-                        $matrixUser,
+                        $obj_ref_id,
+                        $matrix_user,
                         $room,
                         $space,
                         $this->determinePowerLevelOfParticipant($participants, $user->getId()),
-                        $a_event === "update" ? $newOfflineStatus : ilObject::lookupOfflineStatus($objId)
+                        $a_event === "update" ? $new_offline_status : ilObject::lookupOfflineStatus($obj_id)
                     );
                 }
 
                 if ($a_event === "deleteParticipant") {
                     $this->removeParticipant(
                         $user,
-                        $objRefId,
-                        $matrixUser,
+                        $obj_ref_id,
+                        $matrix_user,
                         $room
                     );
                 }
@@ -327,67 +327,67 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
     /**
      * @return array<int, MatrixRoom>
      */
-    private function findMatrixRoomsLinkedToObjId(int $objId, string $event, MatrixApi $matrixApi): array
+    private function findMatrixRoomsLinkedToObjId(int $obj_id, string $event, MatrixApi $matrix_api): array
     {
         $rooms = [];
-        foreach (ilObject::_getAllReferences($objId) as $objRefId) {
-            $objRefId = (int) $objRefId;
-            $courseSettings = $this->courseSettingsRepo->read($objRefId);
-            $matrixRoomId = $courseSettings->getMatrixRoomId();
+        foreach (ilObject::_getAllReferences($obj_id) as $obj_ref_id) {
+            $obj_ref_id = (int) $obj_ref_id;
+            $course_settings = $this->course_settings_repo->read($obj_ref_id);
+            $matrix_room_id = $course_settings->getMatrixRoomId();
 
-            if (!$matrixRoomId) {
-                $this->logger->debug("Unable to continue handling event '$event'. No Matrix-Room-ID found in setting of object with ref_id '$objRefId'");
+            if (!$matrix_room_id) {
+                $this->logger->debug("Unable to continue handling event '$event'. No Matrix-Room-ID found in setting of object with ref_id '$obj_ref_id'");
                 continue;
             }
 
-            $room = $matrixApi->getRoom($matrixRoomId);
+            $room = $matrix_api->getRoom($matrix_room_id);
 
             if (!$room) {
-                $this->logger->debug("Unable to continue handling event '$event'. Matrix-Room-ID '$matrixRoomId' saved but retrieving room failed. Skipping");
+                $this->logger->debug("Unable to continue handling event '$event'. Matrix-Room-ID '$matrix_room_id' saved but retrieving room failed. Skipping");
                 continue;
             }
 
-            $rooms[$objRefId] = $room;
+            $rooms[$obj_ref_id] = $room;
         }
 
         return $rooms;
     }
 
-    public function inviteParticipant(ilObjUser $user, int $objRefId, ?MatrixUser $matrixUser, MatrixRoom $room, ?MatrixSpace $space, int $powerLevel, bool $objectOffline): bool
+    public function inviteParticipant(ilObjUser $user, int $obj_ref_id, ?MatrixUser $matrix_user, MatrixRoom $room, ?MatrixSpace $space, int $power_level, bool $object_offline): bool
     {
         $success = true;
-        $addToQueue = false;
+        $add_to_queue = false;
 
-        if (!$objectOffline) {
-            if (!$matrixUser) {
-                $addToQueue = true;
+        if (!$object_offline) {
+            if (!$matrix_user) {
+                $add_to_queue = true;
             }
         } else {
-            $addToQueue = true;
+            $add_to_queue = true;
         }
 
-        if ($addToQueue) {
-            $this->queuedInvitesRepo->create(new UserRoomAddQueue($user->getId(), $objRefId));
+        if ($add_to_queue) {
+            $this->queued_invites_repo->create(new UserRoomAddQueue($user->getId(), $obj_ref_id));
         } elseif (
-            !$room->isMember($matrixUser)
+            !$room->isMember($matrix_user)
         ) {
-            if ($space && !$this->getMatrixApi()->inviteUserToRoom($matrixUser, $space)) {
+            if ($space && !$this->getMatrixApi()->inviteUserToRoom($matrix_user, $space)) {
                 $this->logger->warning(sprintf(
                     "Inviting matrix-user '%s' to space '%s' failed",
-                    $matrixUser->getId(),
+                    $matrix_user->getId(),
                     $space->getId()
                 ));
                 $success = false;
             }
 
             if (!$this->getMatrixApi()->inviteUserToRoom(
-                $matrixUser,
+                $matrix_user,
                 $room,
-                $powerLevel
+                $power_level
             )) {
                 $this->logger->warning(sprintf(
                     "Inviting matrix-user '%s' to room '%s' failed",
-                    $matrixUser->getId(),
+                    $matrix_user->getId(),
                     $room->getId()
                 ));
                 $success = false;
@@ -397,48 +397,48 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         return $success;
     }
 
-    private function removeParticipant(ilObjUser $user, int $objRefId, ?MatrixUser $matrixUser, MatrixRoom $room): void
+    private function removeParticipant(ilObjUser $user, int $obj_ref_id, ?MatrixUser $matrix_user, MatrixRoom $room): void
     {
-        $userRoomAddQueue = $this->queuedInvitesRepo->read($user->getId(), $objRefId);
+        $user_room_add_queue = $this->queued_invites_repo->read($user->getId(), $obj_ref_id);
 
-        if ($userRoomAddQueue) {
-            $this->queuedInvitesRepo->delete($userRoomAddQueue);
+        if ($user_room_add_queue) {
+            $this->queued_invites_repo->delete($user_room_add_queue);
         }
 
-        if (!$matrixUser) {
+        if (!$matrix_user) {
             return;
         }
 
         if (!$this->getMatrixApi()->removeUserFromRoom(
-            $matrixUser->getId(),
+            $matrix_user->getId(),
             $room,
             "Removed from course/group"
         )) {
             $this->logger->warning(sprintf(
                 "Removing matrixuser '%s' from room '%s'. with Reason 'Removed from Course/Group object' failed.",
-                $matrixUser->getId(),
+                $matrix_user->getId(),
                 $room->getId()
             ));
         }
 
         $this->logger->info(sprintf(
             "Removed matrix user '%s' from room '%s'. Reason: Removed from Course/Group object.",
-            $matrixUser->getId(),
+            $matrix_user->getId(),
             $room->getId()
         ));
     }
 
-    public function determinePowerLevelOfParticipant(ilParticipants $participants, int $participantId): int
+    public function determinePowerLevelOfParticipant(ilParticipants $participants, int $participant_id): int
     {
-        $pluginConfig = $this->getPluginConfig();
-        $powerLevel = $pluginConfig->isModifyParticipantPowerLevel() ? $pluginConfig->getMemberPowerLevel() : 0;
-        if ($participants->isTutor($participantId)) {
-            $powerLevel = $pluginConfig->isModifyParticipantPowerLevel() ? $pluginConfig->getTutorPowerLevel() : 50;
+        $plugin_config = $this->getPluginConfig();
+        $power_level = $plugin_config->isModifyParticipantPowerLevel() ? $plugin_config->getMemberPowerLevel() : 0;
+        if ($participants->isTutor($participant_id)) {
+            $power_level = $plugin_config->isModifyParticipantPowerLevel() ? $plugin_config->getTutorPowerLevel() : 50;
         }
-        if ($participants->isAdmin($participantId)) {
-            $powerLevel = $pluginConfig->isModifyParticipantPowerLevel() ? $pluginConfig->getAdminPowerLevel() : 100;
+        if ($participants->isAdmin($participant_id)) {
+            $power_level = $plugin_config->isModifyParticipantPowerLevel() ? $plugin_config->getAdminPowerLevel() : 100;
         }
-        return $powerLevel;
+        return $power_level;
     }
 
     public function cleanNamespacedCmdClass(string $cmd_class): string
@@ -460,13 +460,13 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
     /**
      * @throws Exception
      */
-    public function getCronJobInstance(string $jobId): CronJob
+    public function getCronJobInstance(string $job_id): CronJob
     {
-        foreach ($this->getCronJobInstances() as $cronJobInstance) {
-            if ($cronJobInstance->getId() === $jobId) {
-                return $cronJobInstance;
+        foreach ($this->getCronJobInstances() as $cron_job_instance) {
+            if ($cron_job_instance->getId() === $job_id) {
+                return $cron_job_instance;
             }
         }
-        throw new Exception("No cron job found with the id '$jobId'.");
+        throw new Exception("No cron job found with the id '$job_id'.");
     }
 }

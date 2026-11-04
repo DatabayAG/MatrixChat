@@ -36,45 +36,45 @@ class ChatSettingsForm extends ilPropertyFormGUI
 {
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;
-    private readonly UiUtil $uiUtil;
-    private readonly WrapperFactory $httpWrapper;
-    private readonly MatrixApi $matrixApi;
+    private readonly UiUtil $ui_util;
+    private readonly WrapperFactory $http_wrapper;
+    private readonly MatrixApi $matrix_api;
 
     public function __construct(
         private readonly ChatController $controller,
-        int $refId,
-        ?string $matrixRoomId = null,
-        ?string $generalMatrixSpaceName = null,
-        ?string $matrixSpaceId = null
+        int $ref_id,
+        ?string $matrix_room_id = null,
+        ?string $general_matrix_space_name = null,
+        ?string $matrix_space_id = null
     ) {
         parent::__construct();
         $this->plugin = ilMatrixChatPlugin::getInstance();
         global $DIC;
         $this->dic = $DIC;
-        $this->uiUtil = new UiUtil();
-        $this->httpWrapper = $this->dic->http()->wrapper();
-        $this->matrixApi = $this->plugin->getMatrixApi();
+        $this->ui_util = new UiUtil();
+        $this->http_wrapper = $this->dic->http()->wrapper();
+        $this->matrix_api = $this->plugin->getMatrixApi();
 
         $this->setTitle($this->plugin->txt("matrix.chat.settings"));
 
         $this->setFormAction($controller->getCommandLink(
             ChatController::CMD_SHOW_CHAT_SETTINGS,
-            ["ref_id" => $refId],
+            ["ref_id" => $ref_id],
             true
         ));
 
         $room = null;
-        if ($matrixRoomId) {
-            $room = $this->matrixApi->getRoom($matrixRoomId);
+        if ($matrix_room_id) {
+            $room = $this->matrix_api->getRoom($matrix_room_id);
         }
 
-        $roomStatus = new ilTextInputGUI($this->plugin->txt("config.room.status.title"));
-        $roomStatus->setInfo($this->plugin->txt("config.room.status.info"));
-        $roomStatus->setDisabled(true);
-        $this->addItem($roomStatus);
+        $room_status = new ilTextInputGUI($this->plugin->txt("config.room.status.title"));
+        $room_status->setInfo($this->plugin->txt("config.room.status.info"));
+        $room_status->setDisabled(true);
+        $this->addItem($room_status);
 
-        if (!$matrixRoomId) {
-            $roomStatus->setValue($this->plugin->txt("config.room.status.disconnected"));
+        if (!$matrix_room_id) {
+            $room_status->setValue($this->plugin->txt("config.room.status.disconnected"));
 
             $this->addCommandButton(
                 ChatController::getCommand(ChatController::CMD_CREATE_ROOM),
@@ -87,112 +87,112 @@ class ChatSettingsForm extends ilPropertyFormGUI
             );
         }
 
-        if ($matrixRoomId && !$room) {
-            $roomStatus->setValue($this->plugin->txt("config.room.status.faulty"));
+        if ($matrix_room_id && !$room) {
+            $room_status->setValue($this->plugin->txt("config.room.status.faulty"));
         }
 
         if ($room) {
-            if (!$room->isMember($this->matrixApi->getRestApiUser())) {
-                $roomStatus->setValue($this->plugin->txt("config.room.status.restApiUserMissingInRoom"));
+            if (!$room->isMember($this->matrix_api->getRestApiUser())) {
+                $room_status->setValue($this->plugin->txt("config.room.status.restApiUserMissingInRoom"));
             } else {
-                $roomStatus->setValue($this->plugin->txt("config.room.status.connected"));
+                $room_status->setValue($this->plugin->txt("config.room.status.connected"));
             }
         }
-        if ($matrixRoomId && $room) {
-            $roomName = new ilTextInputGUI($this->plugin->txt("config.room.name"));
-            $roomName->setDisabled(true);
-            $roomName->setValue($room->getName());
-            $this->addItem($roomName);
+        if ($matrix_room_id && $room) {
+            $room_name = new ilTextInputGUI($this->plugin->txt("config.room.name"));
+            $room_name->setDisabled(true);
+            $room_name->setValue($room->getName());
+            $this->addItem($room_name);
         }
 
-        if (!$matrixRoomId) {
-            $this->addItem($this->buildRoomCreationLocationInput($generalMatrixSpaceName));
-        } elseif ($matrixSpaceId) {
-            $space = $this->matrixApi->getRoom($matrixSpaceId);
+        if (!$matrix_room_id) {
+            $this->addItem($this->buildRoomCreationLocationInput($general_matrix_space_name));
+        } elseif ($matrix_space_id) {
+            $space = $this->matrix_api->getRoom($matrix_space_id);
 
             if (!$space) {
-                $this->uiUtil->sendFailure($this->plugin->txt("config.space.status.faulty"));
+                $this->ui_util->sendFailure($this->plugin->txt("config.space.status.faulty"));
             }
-            $spaceSection = new ilFormSectionHeaderGUI();
-            $spaceSection->setTitle($this->plugin->txt("config.room.creationLocation.space"));
-            $this->addItem($spaceSection);
+            $space_section = new ilFormSectionHeaderGUI();
+            $space_section->setTitle($this->plugin->txt("config.room.creationLocation.space"));
+            $this->addItem($space_section);
 
-            $spaceName = new ilTextInputGUI($this->plugin->txt("config.space.name"));
-            $spaceName->setDisabled(true);
-            $spaceName->setValue($space ? $space->getName() : "");
-            $this->addItem($spaceName);
+            $space_name = new ilTextInputGUI($this->plugin->txt("config.space.name"));
+            $space_name->setDisabled(true);
+            $space_name->setValue($space ? $space->getName() : "");
+            $this->addItem($space_name);
 
-            $spaceId = new ilTextInputGUI($this->plugin->txt("config.space.id"));
-            $spaceId->setDisabled(true);
-            $spaceId->setValue(
-                $matrixSpaceId === $this->plugin->getPluginConfig()->getMatrixSpaceId()
+            $space_id = new ilTextInputGUI($this->plugin->txt("config.space.id"));
+            $space_id->setDisabled(true);
+            $space_id->setValue(
+                $matrix_space_id === $this->plugin->getPluginConfig()->getMatrixSpaceId()
                     ? (
-                        $matrixSpaceId
+                        $matrix_space_id
                         . " (" . $this->plugin->txt("config.room.creationLocation.space.general.title")
                         . ")"
                     )
-                    : $matrixSpaceId
+                    : $matrix_space_id
             );
-            $this->addItem($spaceId);
+            $this->addItem($space_id);
         }
     }
 
-    private function buildRoomCreationLocationInput(?string $matrixSpaceName): ilRadioGroupInputGUI
+    private function buildRoomCreationLocationInput(?string $matrix_space_name): ilRadioGroupInputGUI
     {
-        $roomCreationLocation = new ilRadioGroupInputGUI(
+        $room_creation_location = new ilRadioGroupInputGUI(
             $this->plugin->txt("config.room.creationLocation.title"),
             "roomCreationLocation"
         );
-        $roomCreationLocation->setRequired(true);
+        $room_creation_location->setRequired(true);
 
-        $spaceOption = new ilRadioOption(
+        $space_option = new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.space"),
             RoomCreationLocation::SPACE->value
         );
 
-        $spaceSelection = new ilRadioGroupInputGUI(
+        $space_selection = new ilRadioGroupInputGUI(
             $this->plugin->txt("config.room.creationLocation.space.selection"),
             "spaceSelection"
         );
-        $spaceSelection->setRequired(true);
-        $spaceSelection->addOption(new ilRadioOption(
+        $space_selection->setRequired(true);
+        $space_selection->addOption(new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.space.general.title")
-            . ($matrixSpaceName ? " ($matrixSpaceName)" : ""),
+            . ($matrix_space_name ? " ($matrix_space_name)" : ""),
             SpaceSelection::GENERAL->value
         ));
 
-        $customSpaceOption = new ilRadioOption(
+        $custom_space_option = new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.space.custom.title"),
             SpaceSelection::CUSTOM->value
         );
 
-        $spaceSelection->addOption($customSpaceOption);
+        $space_selection->addOption($custom_space_option);
 
         $this->dic->ui()->mainTemplate()->addJavaScript(
             $this->plugin->assetsFile(PluginAsset::JS, "longInputInfoAutocompleteFix.js")
         );
-        $customSpaceTitle = new ilTextInputGUI(
+        $custom_space_title = new ilTextInputGUI(
             $this->plugin->txt("config.room.creationLocation.space.custom.customSpaceTitle.title"),
             "customSpaceTitle"
         );
-        $customSpaceTitle->setInfo($this->plugin->txt("config.room.creationLocation.space.custom.customSpaceTitle.info"));
+        $custom_space_title->setInfo($this->plugin->txt("config.room.creationLocation.space.custom.customSpaceTitle.info"));
 
-        $customSpaceTitle->setRequired(true);
-        $customSpaceTitle->setDataSource($this->ctrl->getLinkTargetByClass(
+        $custom_space_title->setRequired(true);
+        $custom_space_title->setDataSource($this->ctrl->getLinkTargetByClass(
             array_values($this->controller->getCtrlClassesForCommand(ChatController::AJAX_CMD_AUTOCOMPLETE_SPACE_NAME)),
             ChatController::getCommand(ChatController::AJAX_CMD_AUTOCOMPLETE_SPACE_NAME),
             null,
             true
         ));
-        $customSpaceOption->addSubItem($customSpaceTitle);
-        $spaceOption->addSubItem($spaceSelection);
-        $roomCreationLocation->addOption($spaceOption);
+        $custom_space_option->addSubItem($custom_space_title);
+        $space_option->addSubItem($space_selection);
+        $room_creation_location->addOption($space_option);
 
-        $roomCreationLocation->addOption(new ilRadioOption(
+        $room_creation_location->addOption(new ilRadioOption(
             $this->plugin->txt("config.room.creationLocation.independent"),
             RoomCreationLocation::INDEPENDENT->value
         ));
 
-        return $roomCreationLocation;
+        return $room_creation_location;
     }
 }

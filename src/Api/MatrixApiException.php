@@ -21,21 +21,21 @@ use Exception;
 
 class MatrixApiException extends Exception
 {
-    private string $errorCode;
+    private string $error_code;
 
-    public function __construct(string $errorCode, string $errorMessage, int $code = 0)
+    public function __construct(string $error_code, string $error_message, int $code = 0)
     {
-        parent::__construct($errorMessage, $code);
-        $this->setErrorCode($errorCode);
+        parent::__construct($error_message, $code);
+        $this->setErrorCode($error_code);
     }
 
-    private function setErrorCode(string $errorCode): void
+    private function setErrorCode(string $error_code): void
     {
-        $this->errorCode = $errorCode;
+        $this->error_code = $error_code;
     }
 
     public function getErrorCode(): string
     {
-        return $this->errorCode;
+        return $this->error_code;
     }
 }

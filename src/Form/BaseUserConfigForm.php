@@ -32,24 +32,24 @@ use ilTextInputGUI;
 abstract class BaseUserConfigForm extends ilPropertyFormGUI
 {
     protected ilMatrixChatPlugin $plugin;
-    protected ilGlobalTemplateInterface $mainTpl;
+    protected ilGlobalTemplateInterface $main_tpl;
     protected Container $dic;
-    protected UiUtil $uiUtil;
+    protected UiUtil $ui_util;
 
     public function __construct(
         protected BaseUserConfigController $controller,
         ilObjUser $user,
-        protected ?string $matrixAccountId = null,
-        ?string $selectedAccountOption = null,
-        protected bool $usernameAvailable = false
+        protected ?string $matrix_account_id = null,
+        ?string $selected_account_option = null,
+        protected bool $username_available = false
     ) {
         global $DIC;
         parent::__construct();
         $this->dic = $DIC;
-        $this->uiUtil = new UiUtil($this->dic);
+        $this->ui_util = new UiUtil($this->dic);
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->mainTpl = $this->dic->ui()->mainTemplate();
-        $this->mainTpl->addCss($this->plugin->assetsFile(PluginAsset::CSS, "userConfigForm.css"));
+        $this->main_tpl = $this->dic->ui()->mainTemplate();
+        $this->main_tpl->addCss($this->plugin->assetsFile(PluginAsset::CSS, "userConfigForm.css"));
 
         $this->setTitle($this->plugin->txt("config.user.generalSettings"));
         $this->setFormAction($this->controller->getCommandLink(
@@ -58,7 +58,7 @@ abstract class BaseUserConfigForm extends ilPropertyFormGUI
             true
         ));
 
-        $this->mainTpl->addOnLoadCode(
+        $this->main_tpl->addOnLoadCode(
             "initUserConfigForm(" . json_encode([
                 "actions" => [
                     "checkAccountOnMatrixServer" => $this->controller->getCommandLink(
@@ -71,24 +71,24 @@ abstract class BaseUserConfigForm extends ilPropertyFormGUI
             ], JSON_THROW_ON_ERROR) . ");"
         );
 
-        $this->mainTpl->addJavaScript($this->plugin->assetsFile(PluginAsset::JS, "userConfigForm.js"));
+        $this->main_tpl->addJavaScript($this->plugin->assetsFile(PluginAsset::JS, "userConfigForm.js"));
 
-        if (!$this->matrixAccountId) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.accountFoundButNotLinked"), false);
-        } elseif ($this->usernameAvailable) {
-            $this->uiUtil->sendInfo(sprintf(
+        if (!$this->matrix_account_id) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.accountFoundButNotLinked"), false);
+        } elseif ($this->username_available) {
+            $this->ui_util->sendInfo(sprintf(
                 $this->plugin->txt("matrix.user.accountNotFoundButLinked"),
-                $this->matrixAccountId
+                $this->matrix_account_id
             ), false);
-            //$this->uiUtil->sendInfo($this->plugin->txt("matrix.user.accountNotFound"), false);
+            //$this->ui_util->sendInfo($this->plugin->txt("matrix.user.accountNotFound"), false);
         }
 
-        if ($this->matrixAccountId && !$this->onAuthenticated($selectedAccountOption)) {
+        if ($this->matrix_account_id && !$this->onAuthenticated($selected_account_option)) {
             return;
         }
 
-        $matrixAuthMethod = new ilRadioGroupInputGUI($this->plugin->txt("config.user.authMethod"), "authMethod");
-        $matrixAuthMethod->setRequired(true);
+        $matrix_auth_method = new ilRadioGroupInputGUI($this->plugin->txt("config.user.authMethod"), "authMethod");
+        $matrix_auth_method->setRequired(true);
 
         if (in_array(
             PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER,
@@ -97,7 +97,7 @@ abstract class BaseUserConfigForm extends ilPropertyFormGUI
                 : $this->plugin->getPluginConfig()->getExternalUserOptions(),
             true
         )) {
-            $matrixAuthMethod->addOption($this->getCreateOnConfiguredHomeserverOption());
+            $matrix_auth_method->addOption($this->getCreateOnConfiguredHomeserverOption());
         }
 
         if (in_array(
@@ -107,36 +107,36 @@ abstract class BaseUserConfigForm extends ilPropertyFormGUI
                 : $this->plugin->getPluginConfig()->getExternalUserOptions(),
             true
         )) {
-            $matrixAuthMethod->addOption($this->getSpecifyOtherMatrixAccountOption());
+            $matrix_auth_method->addOption($this->getSpecifyOtherMatrixAccountOption());
         }
 
-        $this->addItem($matrixAuthMethod);
+        $this->addItem($matrix_auth_method);
 
         $this->showCommandButton();
     }
 
     public function getConnectedMatrixHomeserverInput(): ilTextInputGUI
     {
-        $connectedMatrixHomeserver = new ilTextInputGUI(
+        $connected_matrix_homeserver = new ilTextInputGUI(
             $this->plugin->txt("config.user.method.createOnConfiguredHomeserver.connectedHomeserver"),
             "connectedHomeserver"
         );
-        $connectedMatrixHomeserver->setDisabled(true);
-        return $connectedMatrixHomeserver;
+        $connected_matrix_homeserver->setDisabled(true);
+        return $connected_matrix_homeserver;
     }
 
     public function getMatrixAccountInput(
-        string $translationKey,
-        string $postVar,
+        string $translation_key,
+        string $post_var,
         bool $disabled = false
     ): ilTextInputGUI {
-        $matrixAccount = new ilTextInputGUI(
-            $this->plugin->txt($translationKey),
-            $postVar
+        $matrix_account = new ilTextInputGUI(
+            $this->plugin->txt($translation_key),
+            $post_var
         );
-        $matrixAccount->setDisabled($disabled);
-        $matrixAccount->setRequired(true);
-        return $matrixAccount;
+        $matrix_account->setDisabled($disabled);
+        $matrix_account->setRequired(true);
+        return $matrix_account;
     }
 
     abstract protected function showCommandButton(bool $reset = false): void;
@@ -145,5 +145,5 @@ abstract class BaseUserConfigForm extends ilPropertyFormGUI
 
     abstract protected function getSpecifyOtherMatrixAccountOption(): ilRadioOption;
 
-    abstract protected function onAuthenticated(string $selectedAccountOption): bool;
+    abstract protected function onAuthenticated(string $selected_account_option): bool;
 }

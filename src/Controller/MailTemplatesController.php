@@ -54,43 +54,43 @@ class MailTemplatesController extends BaseController
         self::TEMPLATE_MATRIX_ACCOUNT
     ];
 
-    private readonly MailTemplatesRepository $mailTemplateRepo;
-    private readonly ilMatrixChatConfigGUI $configGui;
-    private readonly WrapperFactory $httpWrapper;
+    private readonly MailTemplatesRepository $mail_template_repo;
+    private readonly ilMatrixChatConfigGUI $config_gui;
+    private readonly WrapperFactory $http_wrapper;
     private readonly Factory $refinery;
     private readonly ilMatrixChatPlugin $plugin;
     private readonly ilTabsGUI $tabs;
     private readonly ilLogger $logger;
 
     /** @var string[] */
-    private readonly array $availableLanguages;
-    private readonly UiUtil $uiUtil;
+    private readonly array $available_languages;
+    private readonly UiUtil $ui_util;
 
-    public function __construct(Container $dic, ControllerHandler $controllerHandler)
+    public function __construct(Container $dic, ControllerHandler $controller_handler)
     {
-        parent::__construct($dic, $controllerHandler);
-        $this->configGui = new ilMatrixChatConfigGUI();
-        $this->httpWrapper = $dic->http()->wrapper();
+        parent::__construct($dic, $controller_handler);
+        $this->config_gui = new ilMatrixChatConfigGUI();
+        $this->http_wrapper = $dic->http()->wrapper();
         $this->refinery = $dic->refinery();
         $this->plugin = ilMatrixChatPlugin::getInstance();
         $this->tabs = $this->dic->tabs();
         $this->logger = $this->dic->logger()->root();
-        $this->availableLanguages = $this->dic->language()->getInstalledLanguages();
-        $this->mailTemplateRepo = MailTemplatesRepository::getInstance($this->dic->database(), $this->availableLanguages);
-        $this->uiUtil = new UiUtil($this->dic);
+        $this->available_languages = $this->dic->language()->getInstalledLanguages();
+        $this->mail_template_repo = MailTemplatesRepository::getInstance($this->dic->database(), $this->available_languages);
+        $this->ui_util = new UiUtil($this->dic);
     }
 
-    public function getTemplatePlaceholders(ilObjUser $user, ?int $objRefId = null): array
+    public function getTemplatePlaceholders(ilObjUser $user, ?int $obj_ref_id = null): array
     {
         return [
             "[FIRSTNAME]" => $user->getFirstname(),
             "[LASTNAME]" => $user->getLastname(),
-            "[OBJECT_TITLE]" => $objRefId
-                ? ilObject::_lookupTitle(ilObject::_lookupObjId($objRefId))
+            "[OBJECT_TITLE]" => $obj_ref_id
+                ? ilObject::_lookupTitle(ilObject::_lookupObjId($obj_ref_id))
                 : "",
             "[CHAT_SETTINGS_LINK]" => BaseUserConfigController::buildPermanentLink(),
-            "[OBJECT_LINK]" => $objRefId
-                ? ilLink::_getStaticLink($objRefId, ilObject::_lookupType($objRefId, true))
+            "[OBJECT_LINK]" => $obj_ref_id
+                ? ilLink::_getStaticLink($obj_ref_id, ilObject::_lookupType($obj_ref_id, true))
                 : "",
         ];
     }
@@ -102,10 +102,10 @@ class MailTemplatesController extends BaseController
         $table = new MailTemplatesTable(
             $this->dic,
             $this,
-            $this->mailTemplateRepo
+            $this->mail_template_repo
         );
 
-        $this->mainTpl->setContent($table->render());
+        $this->main_tpl->setContent($table->render());
     }
 
     public function editMailTemplate(?MailTemplateForm $form = null): void
@@ -120,10 +120,10 @@ class MailTemplatesController extends BaseController
         $this->checkLanguageId($language);
         $this->checkTemplateId($template);
 
-        $mailTemplate = $this->mailTemplateRepo->read($template, $language);
+        $mail_template = $this->mail_template_repo->read($template, $language);
 
-        if (!$mailTemplate) {
-            $this->uiUtil->sendFailure(sprintf(
+        if (!$mail_template) {
+            $this->ui_util->sendFailure(sprintf(
                 $this->plugin->txt("config.mailTemplates.template.notFound"),
                 $template,
                 $language
@@ -134,13 +134,13 @@ class MailTemplatesController extends BaseController
         if (!$form) {
             $form = new MailTemplateForm($this, $language, $template);
             $form->setValuesByArray([
-                "subject" => $mailTemplate->getSubject(),
-                "content" => $mailTemplate->getContent(),
-                "active" => $mailTemplate->isActive()
+                "subject" => $mail_template->getSubject(),
+                "content" => $mail_template->getContent(),
+                "active" => $mail_template->isActive()
             ]);
         }
 
-        $this->mainTpl->setContent($form->getHTML());
+        $this->main_tpl->setContent($form->getHTML());
     }
 
     public function saveMailTemplate(): void
@@ -158,7 +158,7 @@ class MailTemplatesController extends BaseController
             return;
         }
 
-        $mailTemplate = new MailTemplate(
+        $mail_template = new MailTemplate(
             $template,
             $language,
             $form->getInput("subject"),
@@ -167,8 +167,8 @@ class MailTemplatesController extends BaseController
             (bool) $form->getInput("active")
         );
 
-        $this->mailTemplateRepo->save($mailTemplate);
-        $this->uiUtil->sendSuccess($this->plugin->txt("config.mailTemplates.template.saved.success"));
+        $this->mail_template_repo->save($mail_template);
+        $this->ui_util->sendSuccess($this->plugin->txt("config.mailTemplates.template.saved.success"));
         $this->redirectToCommand(
             self::CMD_EDIT_MAIL_TEMPLATE,
             [
@@ -178,10 +178,10 @@ class MailTemplatesController extends BaseController
         );
     }
 
-    private function verifyQueryParameterExists(string $parameterName): string
+    private function verifyQueryParameterExists(string $parameter_name): string
     {
-        $parameter = $this->httpWrapper->query()->retrieve(
-            $parameterName,
+        $parameter = $this->http_wrapper->query()->retrieve(
+            $parameter_name,
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->string(),
                 $this->refinery->always(null)
@@ -189,8 +189,8 @@ class MailTemplatesController extends BaseController
         );
 
         if ($parameter === null) {
-            $this->uiUtil->sendFailure(
-                sprintf($this->plugin->txt("general.plugin.requiredParameterMissing"), $parameterName)
+            $this->ui_util->sendFailure(
+                sprintf($this->plugin->txt("general.plugin.requiredParameterMissing"), $parameter_name)
             );
             $this->redirectToCommand(self::CMD_SHOW_MAIL_TEMPLATES_CONFIG);
         }
@@ -198,23 +198,23 @@ class MailTemplatesController extends BaseController
         return $parameter;
     }
 
-    private function checkLanguageId(string $languageId, bool $redirectOnError = true): bool
+    private function checkLanguageId(string $language_id, bool $redirect_on_error = true): bool
     {
-        if (in_array($languageId, $this->availableLanguages, true)) {
+        if (in_array($language_id, $this->available_languages, true)) {
             return true;
         }
 
-        if ($redirectOnError) {
-            $this->uiUtil->sendFailure(sprintf(
+        if ($redirect_on_error) {
+            $this->ui_util->sendFailure(sprintf(
                 $this->plugin->txt("config.mailTemplates.template.unsupported.language"),
-                $languageId
+                $language_id
             ));
             $this->redirectToCommand(self::CMD_SHOW_MAIL_TEMPLATES_CONFIG);
         }
         return false;
     }
 
-    public function sendMail(int $objRefId, ilObjUser $user, string $template, string $language): ?MailError
+    public function sendMail(int $obj_ref_id, ilObjUser $user, string $template, string $language): ?MailError
     {
         if (!$this->checkTemplateId($template, false)) {
             $this->logger->error(sprintf(
@@ -229,7 +229,7 @@ class MailTemplatesController extends BaseController
                     $this->plugin->txt("config.mailTemplates.template.unsupported.template"),
                     $template
                 ),
-                $objRefId,
+                $obj_ref_id,
                 $template,
                 $language
             );
@@ -248,7 +248,7 @@ class MailTemplatesController extends BaseController
                     $this->plugin->txt("config.mailTemplates.template.unsupported.language"),
                     $language
                 ),
-                $objRefId,
+                $obj_ref_id,
                 $template,
                 $language
             );
@@ -256,8 +256,8 @@ class MailTemplatesController extends BaseController
 
         $mail = new ilMail(ANONYMOUS_USER_ID);
 
-        $mailTemplate = $this->mailTemplateRepo->read($template, $language);
-        if (!$mailTemplate) {
+        $mail_template = $this->mail_template_repo->read($template, $language);
+        if (!$mail_template) {
             $this->logger->error(sprintf(
                 "No template with the ID '%s' could be found for the language '%s'",
                 $template,
@@ -271,20 +271,20 @@ class MailTemplatesController extends BaseController
                     $template,
                     $language
                 ),
-                $objRefId,
+                $obj_ref_id,
                 $template,
                 $language
             );
         }
 
-        if (!$mailTemplate->isActive()) {
+        if (!$mail_template->isActive()) {
             return null;
         }
 
-        $subject = $mailTemplate->getSubject();
-        $content = $mailTemplate->getContent();
+        $subject = $mail_template->getSubject();
+        $content = $mail_template->getContent();
 
-        foreach ($this->getTemplatePlaceholders($user, $objRefId) as $placeholder => $value) {
+        foreach ($this->getTemplatePlaceholders($user, $obj_ref_id) as $placeholder => $value) {
             $subject = str_replace($placeholder, $value, $subject);
             $content = str_replace($placeholder, $value, $content);
         }
@@ -298,70 +298,70 @@ class MailTemplatesController extends BaseController
             []
         );
 
-        $mailError = null;
-        $errorMessages = [];
+        $mail_error = null;
+        $error_messages = [];
         foreach ($errors as $error) {
-            $errorMessages[] = $error->getLanguageVariable();
+            $error_messages[] = $error->getLanguageVariable();
             $this->logger->error(sprintf(
                 "Error occurred trying to send mail to user with id '%s'. Error: %s | obj-ref-id: %s, template: %s, language: %s",
                 $user->getId(),
                 $error->getLanguageVariable(),
-                $objRefId,
+                $obj_ref_id,
                 $template,
                 $language
             ));
         }
 
-        if ($errorMessages !== []) {
-            $mailError = new MailError(
+        if ($error_messages !== []) {
+            $mail_error = new MailError(
                 $user->getLogin(),
-                implode(", ", $errorMessages),
-                $objRefId,
+                implode(", ", $error_messages),
+                $obj_ref_id,
                 $template,
                 $language
             );
         }
 
-        return $mailError;
+        return $mail_error;
     }
 
-    /** @param MailError[] $mailErrors */
-    public function showMailErrors(array $mailErrors): void
+    /** @param MailError[] $mail_errors */
+    public function showMailErrors(array $mail_errors): void
     {
-        if ($mailErrors !== []) {
-            $mailErrorMessage = "<br><ul>";
+        if ($mail_errors !== []) {
+            $mail_error_message = "<br><ul>";
 
-            foreach ($mailErrors as $mailError) {
-                $mailErrorMessage .= "<li>" . $mailError->formatMessage() . "</li>";
+            foreach ($mail_errors as $mail_error) {
+                $mail_error_message .= "<li>" . $mail_error->formatMessage() . "</li>";
             }
-            $mailErrorMessage .= "</ul>";
+            $mail_error_message .= "</ul>";
 
-            $this->uiUtil->sendFailure(sprintf(
+            $this->ui_util->sendFailure(sprintf(
                 $this->plugin->txt("mail.send.failed"),
-                $mailErrorMessage
+                $mail_error_message
             ));
         }
     }
 
-    private function checkTemplateId(string $templateId, bool $redirectOnError = true): bool
+    private function checkTemplateId(string $template_id, bool $redirect_on_error = true): bool
     {
-        if (in_array($templateId, self::SUPPORTED_TEMPLATES, true)) {
+        if (in_array($template_id, self::SUPPORTED_TEMPLATES, true)) {
             return true;
         }
 
-        if ($redirectOnError) {
-            $this->uiUtil->sendFailure(sprintf(
+        if ($redirect_on_error) {
+            $this->ui_util->sendFailure(sprintf(
                 $this->plugin->txt("config.mailTemplates.template.unsupported.template"),
-                $templateId
+                $template_id
             ));
             $this->redirectToCommand(self::CMD_SHOW_MAIL_TEMPLATES_CONFIG);
         }
         return false;
     }
 
-    public function injectTabs(?string $tabId = null): void
+    public function injectTabs(?string $tab_id = null): void
     {
-        $this->configGui->injectTabs($tabId);
+        $this->config_gui->injectTabs($tab_id);
     }
 
     public function getCtrlClassesForCommand(string $cmd): array

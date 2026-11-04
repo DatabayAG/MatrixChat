@@ -20,18 +20,18 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 readonly class ChatMember
 {
     public function __construct(
-        private int $userId,
+        private int $user_id,
         private string $name,
         private string $login,
-        private string $roleText,
+        private string $role_text,
         private string $status,
-        private string $matrixUserId
+        private string $matrix_user_id
     ) {
     }
 
     public function getUserId(): int
     {
-        return $this->userId;
+        return $this->user_id;
     }
 
     public function getName(): string
@@ -46,7 +46,7 @@ readonly class ChatMember
 
     public function getRoleText(): string
     {
-        return $this->roleText;
+        return $this->role_text;
     }
 
     public function getStatus(): string
@@ -56,6 +56,6 @@ readonly class ChatMember
 
     public function getMatrixUserId(): string
     {
-        return $this->matrixUserId;
+        return $this->matrix_user_id;
     }
 }

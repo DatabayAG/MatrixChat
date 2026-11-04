@@ -19,23 +19,23 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 
 class MatrixUserPowerLevel
 {
-    public function __construct(private readonly string $matrixUserId, private int $powerLevel)
+    public function __construct(private readonly string $matrix_user_id, private int $power_level)
     {
     }
 
     public function getMatrixUserId(): string
     {
-        return $this->matrixUserId;
+        return $this->matrix_user_id;
     }
 
     public function getPowerLevel(): int
     {
-        return $this->powerLevel;
+        return $this->power_level;
     }
 
-    public function setPowerLevel(int $powerLevel): self
+    public function setPowerLevel(int $power_level): self
     {
-        $this->powerLevel = $powerLevel;
+        $this->power_level = $power_level;
         return $this;
     }
 }

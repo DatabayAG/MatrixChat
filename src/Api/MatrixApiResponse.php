@@ -19,7 +19,7 @@ namespace ILIAS\Plugin\MatrixChat\Api;
 
 class MatrixApiResponse
 {
-    public function __construct(private readonly int $statusCode, private readonly array $responseData)
+    public function __construct(private readonly int $status_code, private readonly array $response_data)
     {
     }
 
@@ -30,11 +30,11 @@ class MatrixApiResponse
 
     public function getStatusCode(): int
     {
-        return $this->statusCode;
+        return $this->status_code;
     }
 
     public function getResponseData(): array
     {
-        return $this->responseData;
+        return $this->response_data;
     }
 }

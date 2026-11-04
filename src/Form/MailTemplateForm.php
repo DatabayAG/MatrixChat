@@ -33,7 +33,7 @@ use ilTextInputGUI;
 class MailTemplateForm extends ilPropertyFormGUI
 {
     protected ilMatrixChatPlugin $plugin;
-    protected ilGlobalTemplateInterface $mainTpl;
+    protected ilGlobalTemplateInterface $main_tpl;
     protected Container $dic;
 
     public function __construct(
@@ -45,7 +45,7 @@ class MailTemplateForm extends ilPropertyFormGUI
         parent::__construct();
         $this->dic = $DIC;
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->mainTpl = $this->dic->ui()->mainTemplate();
+        $this->main_tpl = $this->dic->ui()->mainTemplate();
 
         $this->lng->loadLanguageModule("meta");
 
@@ -77,17 +77,17 @@ class MailTemplateForm extends ilPropertyFormGUI
             "subject"
         );
 
-        $placeHolderInfoList = array_map(fn(string $placeholderKey): string => "<li>"
-            . "<span style='font-weight: bolder'>$placeholderKey</span>"
+        $place_holder_info_list = array_map(fn(string $placeholder_key): string => "<li>"
+            . "<span style='font-weight: bolder'>$placeholder_key</span>"
             . ": "
-            . $this->plugin->txt("config.mailTemplates.template.placeholders.$placeholderKey")
+            . $this->plugin->txt("config.mailTemplates.template.placeholders.$placeholder_key")
             . "</li>", array_keys($this->controller->getTemplatePlaceholders($this->user)));
 
         $subject->setRequired(true);
         $subject->setInfo(
             sprintf(
                 $this->plugin->txt("config.mailTemplates.template.subject.info"),
-                implode("", $placeHolderInfoList)
+                implode("", $place_holder_info_list)
             )
         );
         $this->addItem($subject);
@@ -99,7 +99,7 @@ class MailTemplateForm extends ilPropertyFormGUI
         $content->setRequired(true);
         $content->setInfo(sprintf(
             $this->plugin->txt("config.mailTemplates.template.content.info"),
-            implode("", $placeHolderInfoList)
+            implode("", $place_holder_info_list)
         ));
         $this->addItem($content);
 

@@ -59,9 +59,9 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;
     private readonly ilCtrlInterface $ctrl;
-    private readonly ControllerHandler $controllerHandler;
-    private readonly UiUtil $uiUtil;
-    private readonly WrapperFactory $httpWrapper;
+    private readonly ControllerHandler $controller_handler;
+    private readonly UiUtil $ui_util;
+    private readonly WrapperFactory $http_wrapper;
     private readonly Factory $refinery;
     private readonly ilAccessHandler $access;
 
@@ -70,11 +70,11 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
         $this->plugin = ilMatrixChatPlugin::getInstance();
         $this->dic = $this->plugin->dic;
         $this->ctrl = $this->dic->ctrl();
-        $this->uiUtil = new UiUtil();
-        $this->httpWrapper = $this->dic->http()->wrapper();
+        $this->ui_util = new UiUtil();
+        $this->http_wrapper = $this->dic->http()->wrapper();
         $this->refinery = $this->dic->refinery();
         $this->access = $this->dic->access();
-        $this->controllerHandler = new ControllerHandler(
+        $this->controller_handler = new ControllerHandler(
             "ILIAS\Plugin\MatrixChat\Controller",
             $this->plugin->txt("general.cmd.undefined"),
             $this->plugin->txt("general.cmd.notFound"),
@@ -105,10 +105,10 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
 
     public function getHTML($a_comp, $a_part, $a_par = []): array
     {
-        $tplId = $a_par["tpl_id"] ?? null;
+        $tpl_id = $a_par["tpl_id"] ?? null;
         $html = $a_par["html"] ?? null;
 
-        if (!$html || !$tplId) {
+        if (!$html || !$tpl_id) {
             return $this->uiHookResponse();
         }
 
@@ -120,13 +120,13 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
         $parts = explode('_', $a_target);
 
         if ($parts[0] && $parts[0] === BaseUserConfigController::PERMANENT_LINK_ID) {
-            /** @var BaseUserConfigController $userConfigController */
-            $userConfigController = $this->controllerHandler->getController(
+            /** @var BaseUserConfigController $user_config_controller */
+            $user_config_controller = $this->controller_handler->getController(
                 (int) $this->dic->user()->getAuthMode() === ilAuthUtils::AUTH_LOCAL
                     ? LocalUserConfigController::class
                     : ExternalUserConfigController::class
             );
-            $userConfigController->redirectToCommand(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG);
+            $user_config_controller->redirectToCommand(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG);
         }
 
         return parent::checkGotoHook($a_target);
@@ -136,18 +136,18 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
     {
         $cmd = $this->ctrl->getCmd();
 
-        $cmd = $this->httpWrapper->query()->has(ChatMemberTable::ID . "_table_nav")
+        $cmd = $this->http_wrapper->query()->has(ChatMemberTable::ID . "_table_nav")
             ? ChatController::getCommand(ChatController::CMD_SHOW_CHAT_MEMBERS)
             : $cmd;
 
-        $this->controllerHandler->handleCommand($cmd);
+        $this->controller_handler->handleCommand($cmd);
     }
 
     private function injectChatUserConfigTab(Container $dic): void
     {
         $tabs = $dic->tabs();
 
-        $cmd_class = strtolower($this->httpWrapper->query()->retrieve(
+        $cmd_class = strtolower($this->http_wrapper->query()->retrieve(
             "cmdClass",
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->string(),
@@ -161,15 +161,15 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
             return;
         }
 
-        $localUserConfigController = LocalUserConfigController::getInstance($this->controllerHandler);
-        $externalUserConfigController = ExternalUserConfigController::getInstance($this->controllerHandler);
+        $local_user_config_controller = LocalUserConfigController::getInstance($this->controller_handler);
+        $external_user_config_controller = ExternalUserConfigController::getInstance($this->controller_handler);
 
         $tabs->addTab(
             BaseUserConfigController::TAB_USER_CHAT_CONFIG,
             $this->plugin->txt("config.user.title"),
             (int) $this->dic->user()->getAuthMode() === ilAuthUtils::AUTH_LOCAL
-                ? $localUserConfigController->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
-                : $externalUserConfigController->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
+                ? $local_user_config_controller->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
+                : $external_user_config_controller->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
         );
     }
 
@@ -177,7 +177,7 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
     {
         $tabs = $dic->tabs();
 
-        $refId = $this->httpWrapper->query()->retrieve(
+        $ref_id = $this->http_wrapper->query()->retrieve(
             "ref_id",
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->int(),
@@ -185,36 +185,36 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
             ])
         );
 
-        if (!$refId) {
+        if (!$ref_id) {
             return;
         }
 
-        $pluginConfig = $this->plugin->getPluginConfig();
+        $plugin_config = $this->plugin->getPluginConfig();
 
-        $objType = ilObject::_lookupType($refId, true);
-        if (!in_array($objType, $pluginConfig->getSupportedObjectTypes(), true)) {
+        $obj_type = ilObject::_lookupType($ref_id, true);
+        if (!in_array($obj_type, $plugin_config->getSupportedObjectTypes(), true)) {
             return;
         }
 
-        if (!$this->plugin->getObjGUIClassByType($objType)) {
+        if (!$this->plugin->getObjGUIClassByType($obj_type)) {
             return;
         }
 
-        $courseSettings = CourseSettingsRepository::getInstance($this->dic->database())->read($refId);
+        $course_settings = CourseSettingsRepository::getInstance($this->dic->database())->read($ref_id);
 
         if (
             (
-                $courseSettings->getMatrixRoomId()
-                || $this->access->checkAccess("write", "", $refId)
+                $course_settings->getMatrixRoomId()
+                || $this->access->checkAccess("write", "", $ref_id)
             ) && !str_starts_with($this->ctrl->getCmd(), "ChatController.")
         ) {
-            $chatController = ChatController::getInstance($this->controllerHandler);
+            $chat_controller = ChatController::getInstance($this->controller_handler);
 
             $tabs->addTab(
                 ChatController::TAB_CHAT,
                 $this->plugin->txt("chat"),
-                $chatController->getCommandLink(ChatController::CMD_SHOW_CHAT, [
-                    "ref_id" => $refId
+                $chat_controller->getCommandLink(ChatController::CMD_SHOW_CHAT, [
+                    "ref_id" => $ref_id
                 ])
             );
         }

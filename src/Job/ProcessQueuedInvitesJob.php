@@ -38,15 +38,15 @@ class ProcessQueuedInvitesJob extends CronJob
 {
     private readonly Container $dic;
     private readonly ilLogger $logger;
-    private readonly QueuedInvitesRepository $queuedInvitesRepo;
-    private readonly CourseSettingsRepository $courseSettingsRepo;
+    private readonly QueuedInvitesRepository $queued_invites_repo;
+    private readonly CourseSettingsRepository $course_settings_repo;
 
     public function __construct(Container $dic, private readonly ilMatrixChatPlugin $plugin)
     {
         $this->dic = $dic;
         $this->logger = $this->dic->logger()->root();
-        $this->queuedInvitesRepo = QueuedInvitesRepository::getInstance($this->dic->database());
-        $this->courseSettingsRepo = CourseSettingsRepository::getInstance();
+        $this->queued_invites_repo = QueuedInvitesRepository::getInstance($this->dic->database());
+        $this->course_settings_repo = CourseSettingsRepository::getInstance();
     }
 
     public function getId(): string
@@ -86,92 +86,92 @@ class ProcessQueuedInvitesJob extends CronJob
 
     public function run(): JobResult
     {
-        $cronResult = new JobResult();
+        $cron_result = new JobResult();
 
-        $matrixApi = $this->plugin->getMatrixApi();
+        $matrix_api = $this->plugin->getMatrixApi();
 
         $total = 0;
         $skipped = 0;
         $invited = 0;
         $failed = 0;
 
-        /** @var UserRoomAddQueue[] $queuedInvites */
-        foreach ($this->queuedInvitesRepo->readAllGroupedByRefId() as $refId => $queuedInvites) {
-            $total += count($queuedInvites);
+        /** @var UserRoomAddQueue[] $queued_invites */
+        foreach ($this->queued_invites_repo->readAllGroupedByRefId() as $ref_id => $queued_invites) {
+            $total += count($queued_invites);
 
-            if (!ilObject::_exists($refId, true)) {
-                $this->logger->warning("Skipping invite queue check for object with ref-id '$refId'. Object does not exist");
-                $skipped += count($queuedInvites);
+            if (!ilObject::_exists($ref_id, true)) {
+                $this->logger->warning("Skipping invite queue check for object with ref-id '$ref_id'. Object does not exist");
+                $skipped += count($queued_invites);
                 continue;
             }
 
-            if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($refId))) {
+            if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($ref_id))) {
                 //Don't process queue entries for objects that are offline
                 continue;
             }
 
-            $courseSettings = $this->courseSettingsRepo->read($refId);
-            if (!$courseSettings->getMatrixRoomId()) {
-                $this->logger->info("Skipping invite queue check for object with ref-id '$refId'. Matrix-Room-ID not defined");
-                $skipped += count($queuedInvites);
+            $course_settings = $this->course_settings_repo->read($ref_id);
+            if (!$course_settings->getMatrixRoomId()) {
+                $this->logger->info("Skipping invite queue check for object with ref-id '$ref_id'. Matrix-Room-ID not defined");
+                $skipped += count($queued_invites);
                 continue;
             }
 
-            $room = $matrixApi->getRoom($courseSettings->getMatrixRoomId());
+            $room = $matrix_api->getRoom($course_settings->getMatrixRoomId());
             if (!$room) {
-                $this->logger->warning("Unable to process invite queue for object with ref_id '$refId'. Matrix-Room-ID defined but room not found.");
-                $skipped += count($queuedInvites);
+                $this->logger->warning("Unable to process invite queue for object with ref_id '$ref_id'. Matrix-Room-ID defined but room not found.");
+                $skipped += count($queued_invites);
                 continue;
             }
 
-            $participants = ilParticipants::getInstance($refId);
-            foreach ($queuedInvites as $queuedInvite) {
+            $participants = ilParticipants::getInstance($ref_id);
+            foreach ($queued_invites as $queued_invite) {
                 try {
-                    $user = new ilObjUser($queuedInvite->getUserId());
+                    $user = new ilObjUser($queued_invite->getUserId());
                 } catch (Throwable) {
                     $this->logger->warning(sprintf(
                         "Unable to process invite of user with id '%s' to course with ref-id '%s'",
-                        $queuedInvite->getUserId(),
-                        $refId
+                        $queued_invite->getUserId(),
+                        $ref_id
                     ));
-                    if (!$this->queuedInvitesRepo->delete($queuedInvite)) {
+                    if (!$this->queued_invites_repo->delete($queued_invite)) {
                         $this->logger->warning(sprintf(
                             "Error occurred while trying to remove queued invite of user with id '%s' to course with ref-id '%s'",
-                            $queuedInvite->getUserId(),
-                            $refId
+                            $queued_invite->getUserId(),
+                            $ref_id
                         ));
                     }
                     $skipped++;
                     continue;
                 }
 
-                $userConfig = (new UserConfig($user))->load();
+                $user_config = (new UserConfig($user))->load();
 
-                if (!$userConfig->getMatrixUserId()) {
+                if (!$user_config->getMatrixUserId()) {
                     $this->logger->info(sprintf(
                         "Can't continue processing queued invite of user with id '%s' to course with ref-id '%s'. Matrix-User-ID not defined yet.",
                         $user->getId(),
-                        $refId
+                        $ref_id
                     ));
                     $skipped++;
                     continue;
                 }
 
-                $matrixUser = $matrixApi->getUser($userConfig->getMatrixUserId());
+                $matrix_user = $matrix_api->getUser($user_config->getMatrixUserId());
 
-                if ($room->isMember($matrixUser)) {
+                if ($room->isMember($matrix_user)) {
                     $this->logger->info(sprintf(
                         "Matrix User '%s' is already a member of the room '%s' created for object with ref-id '%s'. Deleting invite from queue",
-                        $matrixUser->getId(),
+                        $matrix_user->getId(),
                         $room->getId(),
-                        $refId
+                        $ref_id
                     ));
 
-                    if (!$this->queuedInvitesRepo->delete($queuedInvite)) {
+                    if (!$this->queued_invites_repo->delete($queued_invite)) {
                         $this->logger->warning(sprintf(
                             "Error occurred while trying to remove queued invite of user with id '%s' to course with ref-id '%s'",
-                            $queuedInvite->getUserId(),
-                            $refId
+                            $queued_invite->getUserId(),
+                            $ref_id
                         ));
                     }
                     $skipped++;
@@ -179,27 +179,27 @@ class ProcessQueuedInvitesJob extends CronJob
                 }
 
                 $space = null;
-                if ($courseSettings->getMatrixSpaceId()) {
-                    $space = $matrixApi->getSpace($courseSettings->getMatrixSpaceId());
+                if ($course_settings->getMatrixSpaceId()) {
+                    $space = $matrix_api->getSpace($course_settings->getMatrixSpaceId());
                 }
 
-                if (!$space && $courseSettings->getMatrixSpaceId()) {
+                if (!$space && $course_settings->getMatrixSpaceId()) {
                     $this->logger->error(sprintf(
                         "Unable to process queued invitation (user-id: %s, ref-id: %s). Space configured but not found",
-                        $queuedInvite->getUserId(),
-                        $queuedInvite->getRefId()
+                        $queued_invite->getUserId(),
+                        $queued_invite->getRefId()
                     ));
                     continue;
                 }
 
-                if ($space && !$space->isMember($matrixUser)) {
-                    if ($matrixApi->getStatusOfUserInRoom(
+                if ($space && !$space->isMember($matrix_user)) {
+                    if ($matrix_api->getStatusOfUserInRoom(
                         $space,
-                        $matrixUser->getId()
+                        $matrix_user->getId()
                     ) === ChatController::USER_STATUS_INVITE) {
                         $this->logger->info(sprintf(
                             "Skipping inviting user '%s' to space '%s'. User already invited",
-                            $matrixUser->getId(),
+                            $matrix_user->getId(),
                             $space->getId()
                         ));
                         $skipped++;
@@ -207,22 +207,22 @@ class ProcessQueuedInvitesJob extends CronJob
                     }
 
                     //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
-                    if ($matrixApi->inviteUserToRoom($matrixUser, $space)) {
+                    if ($matrix_api->inviteUserToRoom($matrix_user, $space)) {
                         $this->logger->info(sprintf(
                             "Invited user '%s' to space '%s'",
-                            $matrixUser->getId(),
+                            $matrix_user->getId(),
                             $room->getId()
                         ));
                     }
                 }
 
-                if ($matrixApi->getStatusOfUserInRoom(
+                if ($matrix_api->getStatusOfUserInRoom(
                     $room,
-                    $matrixUser->getId()
+                    $matrix_user->getId()
                 ) === ChatController::USER_STATUS_INVITE) {
                     $this->logger->info(sprintf(
                         "Skipping inviting user '%s' to room '%s'. User already invited",
-                        $matrixUser->getId(),
+                        $matrix_user->getId(),
                         $room->getId()
                     ));
                     $skipped++;
@@ -230,34 +230,34 @@ class ProcessQueuedInvitesJob extends CronJob
                 }
 
                 //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
-                if ($matrixApi->inviteUserToRoom($matrixUser, $room, $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()))) {
+                if ($matrix_api->inviteUserToRoom($matrix_user, $room, $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()))) {
                     $this->logger->info(sprintf(
                         "Invited user '%s' to room '%s' created for object with ref-id '%s'",
-                        $matrixUser->getId(),
+                        $matrix_user->getId(),
                         $room->getId(),
-                        $refId
+                        $ref_id
                     ));
                     $invited++;
                 } else {
                     $this->logger->info(sprintf(
                         "Error occurred while trying to invite user '%s' to room '%s' created for object with ref-id '%s'",
-                        $matrixUser->getId(),
+                        $matrix_user->getId(),
                         $room->getId(),
-                        $refId
+                        $ref_id
                     ));
                     $failed++;
                 }
             }
         }
 
-        $cronResult->setStatus(JobResult::STATUS_OK);
-        $cronResult->setMessage(sprintf(
+        $cron_result->setStatus(JobResult::STATUS_OK);
+        $cron_result->setMessage(sprintf(
             $this->plugin->txt("job.result"),
             $total,
             $skipped,
             $invited,
             $failed
         ));
-        return $cronResult;
+        return $cron_result;
     }
 }
