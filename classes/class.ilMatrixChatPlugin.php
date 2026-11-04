@@ -441,6 +441,15 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         return $powerLevel;
     }
 
+    public function cleanNamespacedCmdClass(string $cmd_class): string
+    {
+        return str_replace(
+            '\\',
+            '',
+            $cmd_class
+        );
+    }
+
     public function getCronJobInstances(): array
     {
         return [

@@ -28,10 +28,11 @@ use ILIAS\Plugin\MatrixChat\Repository\CourseSettingsRepository;
 use ILIAS\Plugin\MatrixChat\Table\ChatMemberTable;
 use ILIAS\Plugin\MatrixChat\Utils\UiUtil;
 use ILIAS\Refinery\Factory;
+use ILIAS\User\Settings\PersonalSettingsGUI;
 
 /**
  * @ilCtrl_isCalledBy  ilMatrixChatUIHookGUI: ilUIPluginRouterGUI
- * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilPersonalSettingsGUI
+ * @ilCtrl_Calls       ilMatrixChatUIHookGUI: PersonalSettingsGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilMailOptionsGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilObjGroupGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilGroupMembershipGUI
@@ -156,13 +157,13 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
 
         if ($nextClass) {
             switch ($nextClass) {
-                case strtolower(ilPersonalSettingsGUI::class):
+                case strtolower(PersonalSettingsGUI::class):
                     $this->ctrl->redirectByClass([ilDashboardGUI::class, $cmdClass], $cmd);
                     break;
                 case strtolower(ilMailOptionsGUI::class):
-                    $this->ctrl->setParameterByClass($cmdClass, "referrer", ilPersonalSettingsGUI::class);
+                    $this->ctrl->setParameterByClass($cmdClass, "referrer", PersonalSettingsGUI::class);
                     $this->ctrl->redirectByClass(
-                        [ilDashboardGUI::class, ilPersonalSettingsGUI::class, $cmdClass],
+                        [ilDashboardGUI::class, PersonalSettingsGUI::class, $cmdClass],
                         $cmd
                     );
                     break;
@@ -216,24 +217,19 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
                 $this->refinery->always(null)
             ])
         );
+
+        $cmd_class = $this->httpWrapper->query()->retrieve(
+            "cmdClass",
+            $this->refinery->byTrying([
+                $this->refinery->kindlyTo()->string(),
+                $this->refinery->always("")
+            ])
+        );
+
         if (
-            !in_array(
-                $this->ctrl->getCmdClass(),
-                [
-                    ilPersonalSettingsGUI::class,
-                    strtolower(ilPersonalSettingsGUI::class),
-                ],
-                true
-            )
+            $cmd_class !== strtolower($this->plugin->cleanNamespacedCmdClass(PersonalSettingsGUI::class))
             && !$referrer
-            && !in_array(
-                $referrer,
-                [
-                    ilPersonalSettingsGUI::class,
-                    strtolower(ilPersonalSettingsGUI::class)
-                ],
-                true
-            )
+            && ($referrer && strtolower($referrer) !== strtolower($this->plugin->cleanNamespacedCmdClass(PersonalSettingsGUI::class)))
         ) {
             return;
         }
