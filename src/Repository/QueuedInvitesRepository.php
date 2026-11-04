@@ -26,8 +26,7 @@ class QueuedInvitesRepository
     private static ?QueuedInvitesRepository $instance = null;
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_queued_invites";
+    protected const string TABLE_NAME = "mcc_queued_invites";
 
     public function __construct(?ilDBInterface $db = null)
     {

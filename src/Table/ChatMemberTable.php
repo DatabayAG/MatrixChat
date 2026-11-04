@@ -37,7 +37,7 @@ use ilTextInputGUI;
 
 class ChatMemberTable extends ilTable2GUI
 {
-    public const ID = "ChatMemberTable";
+    public const string ID = "ChatMemberTable";
 
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;

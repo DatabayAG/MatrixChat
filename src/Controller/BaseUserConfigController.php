@@ -49,13 +49,13 @@ use ReflectionMethod;
 
 abstract class BaseUserConfigController extends BaseController
 {
-    public const PERMANENT_LINK_ID = "matrixChatConfig";
+    public const string PERMANENT_LINK_ID = "matrixChatConfig";
 
-    public const TAB_USER_CHAT_CONFIG = "user-chat-config";
-    public const CMD_SHOW_USER_CHAT_CONFIG = "showUserChatConfig";
-    public const CMD_SAVE_USER_CHAT_CONFIG = "saveUserChatConfig";
-    public const CMD_RESET_ACCOUNT_SETTINGS = "resetAccountSettings";
-    public const AJAX_CMD_CHECK_EXTERNAL_ACCOUNT = "ajaxCheckExternalAccount";
+    public const string TAB_USER_CHAT_CONFIG = "user-chat-config";
+    public const string CMD_SHOW_USER_CHAT_CONFIG = "showUserChatConfig";
+    public const string CMD_SAVE_USER_CHAT_CONFIG = "saveUserChatConfig";
+    public const string CMD_RESET_ACCOUNT_SETTINGS = "resetAccountSettings";
+    public const string AJAX_CMD_CHECK_EXTERNAL_ACCOUNT = "ajaxCheckExternalAccount";
     protected UserConfig $userConfig;
     protected ilObjUser $user;
     protected ilTabsGUI $tabs;

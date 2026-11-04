@@ -27,8 +27,7 @@ class MatrixUserHistoryRepository
     private static ?MatrixUserHistoryRepository $instance = null;
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_matrix_usr_history";
+    protected const string TABLE_NAME = "mcc_matrix_usr_history";
 
     public function __construct(?ilDBInterface $db = null)
     {

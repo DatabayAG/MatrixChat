@@ -26,8 +26,7 @@ class CourseSettingsRepository
     private static ?CourseSettingsRepository $instance = null;
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_course_settings";
+    protected const string TABLE_NAME = "mcc_course_settings";
 
     public function __construct(?ilDBInterface $db = null)
     {

@@ -43,8 +43,8 @@ class PluginConfigForm extends ilPropertyFormGUI
     private readonly Container $dic;
     private readonly ilGlobalTemplateInterface $mainTpl;
 
-    public const SPECIFY_OTHER_MATRIX_ACCOUNT = "specifyOtherMatrixAccount";
-    public const CREATE_ON_CONFIGURED_HOMESERVER = "createOnConfiguredHomeserver";
+    public const string SPECIFY_OTHER_MATRIX_ACCOUNT = "specifyOtherMatrixAccount";
+    public const string CREATE_ON_CONFIGURED_HOMESERVER = "createOnConfiguredHomeserver";
 
     public function __construct()
     {

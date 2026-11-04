@@ -42,14 +42,14 @@ use ilTabsGUI;
 
 class MailTemplatesController extends BaseController
 {
-    public const CMD_SHOW_MAIL_TEMPLATES_CONFIG = "showSettings";
-    public const CMD_EDIT_MAIL_TEMPLATE = "editMailTemplate";
-    public const CMD_SAVE_MAIL_TEMPLATE = "saveMailTemplate";
+    public const string CMD_SHOW_MAIL_TEMPLATES_CONFIG = "showSettings";
+    public const string CMD_EDIT_MAIL_TEMPLATE = "editMailTemplate";
+    public const string CMD_SAVE_MAIL_TEMPLATE = "saveMailTemplate";
 
-    public const TEMPLATE_NO_MATRIX_ACCOUNT = "noMatrixAccount";
-    public const TEMPLATE_MATRIX_ACCOUNT = "matrixAccount";
+    public const string TEMPLATE_NO_MATRIX_ACCOUNT = "noMatrixAccount";
+    public const string TEMPLATE_MATRIX_ACCOUNT = "matrixAccount";
 
-    public const SUPPORTED_TEMPLATES = [
+    public const array SUPPORTED_TEMPLATES = [
         self::TEMPLATE_NO_MATRIX_ACCOUNT,
         self::TEMPLATE_MATRIX_ACCOUNT
     ];

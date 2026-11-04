@@ -61,30 +61,30 @@ use Throwable;
 
 class ChatController extends BaseController
 {
-    public const CMD_SHOW_CHAT = "showChat";
-    public const CMD_SHOW_CHAT_SETTINGS = "showChatSettings";
-    public const CMD_CREATE_ROOM = "createRoom";
-    public const CMD_SHOW_CONFIRM_DELETE_ROOM = "showConfirmDeleteRoom";
-    public const CMD_DELETE_ROOM = "deleteRoom";
-    public const CMD_SHOW_CHAT_MEMBERS = "showChatMembers";
-    public const CMD_INVITE_SELECTED_PARTICIPANTS = "inviteSelectedParticipants";
-    public const CMD_INVITE_PARTICIPANT = "inviteParticipant";
-    public const CMD_APPLY_MEMBER_TABLE_FILTER = "applyMemberTableFilter";
-    public const CMD_RESET_MEMBER_TABLE_FILTER = "resetMemberTableFilter";
-    public const AJAX_CMD_AUTOCOMPLETE_SPACE_NAME = "ajaxAutocompleteSpaceName";
+    public const string CMD_SHOW_CHAT = "showChat";
+    public const string CMD_SHOW_CHAT_SETTINGS = "showChatSettings";
+    public const string CMD_CREATE_ROOM = "createRoom";
+    public const string CMD_SHOW_CONFIRM_DELETE_ROOM = "showConfirmDeleteRoom";
+    public const string CMD_DELETE_ROOM = "deleteRoom";
+    public const string CMD_SHOW_CHAT_MEMBERS = "showChatMembers";
+    public const string CMD_INVITE_SELECTED_PARTICIPANTS = "inviteSelectedParticipants";
+    public const string CMD_INVITE_PARTICIPANT = "inviteParticipant";
+    public const string CMD_APPLY_MEMBER_TABLE_FILTER = "applyMemberTableFilter";
+    public const string CMD_RESET_MEMBER_TABLE_FILTER = "resetMemberTableFilter";
+    public const string AJAX_CMD_AUTOCOMPLETE_SPACE_NAME = "ajaxAutocompleteSpaceName";
 
-    public const TAB_CHAT = "tab_chat";
-    public const SUB_TAB_CHAT = "sub_tab_chat";
-    public const SUB_TAB_CHAT_SETTINGS = "sub_tab_chat_settings";
-    public const SUB_TAB_MEMBERS = "sub_tab_chat_members";
+    public const string TAB_CHAT = "tab_chat";
+    public const string SUB_TAB_CHAT = "sub_tab_chat";
+    public const string SUB_TAB_CHAT_SETTINGS = "sub_tab_chat_settings";
+    public const string SUB_TAB_MEMBERS = "sub_tab_chat_members";
 
-    public const USER_STATUS_UNKNOWN = "unknown";
-    public const USER_STATUS_NO_INVITE = "notInvite";
-    public const USER_STATUS_INVITE = "invite";
-    public const USER_STATUS_JOIN = "join";
-    public const USER_STATUS_LEAVE = "leave";
-    public const USER_STATUS_BAN = "ban";
-    public const USER_STATUS_QUEUE = "queue";
+    public const string USER_STATUS_UNKNOWN = "unknown";
+    public const string USER_STATUS_NO_INVITE = "notInvite";
+    public const string USER_STATUS_INVITE = "invite";
+    public const string USER_STATUS_JOIN = "join";
+    public const string USER_STATUS_LEAVE = "leave";
+    public const string USER_STATUS_BAN = "ban";
+    public const string USER_STATUS_QUEUE = "queue";
 
     private readonly ilTabsGUI $tabs;
     private readonly ilMatrixChatPlugin $plugin;

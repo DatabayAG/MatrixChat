@@ -29,8 +29,7 @@ class MailTemplatesRepository
     private static ?MailTemplatesRepository $instance = null;
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_mail_templates";
+    protected const string TABLE_NAME = "mcc_mail_templates";
 
     /** @var string[] */
     private readonly array $availableLanguages;

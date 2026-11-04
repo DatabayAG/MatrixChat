@@ -33,7 +33,7 @@ require_once __DIR__ . "/../vendor/autoload.php";
 
 class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
 {
-    public const ID = "mcc";
+    public const string ID = "mcc";
 
     private static ?self $instance = null;
     private ?PluginConfig $pluginConfig = null;

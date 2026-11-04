@@ -25,8 +25,8 @@ use ILIAS\Plugin\MatrixChat\Model\MatrixUserHistory;
 
 class LocalUserConfigController extends BaseUserConfigController
 {
-    public const CMD_SHOW_PASSWORD_CHANGE = "showPasswordChange";
-    public const CMD_SAVE_PASSWORD_CHANGE = "savePasswordChange";
+    public const string CMD_SHOW_PASSWORD_CHANGE = "showPasswordChange";
+    public const string CMD_SAVE_PASSWORD_CHANGE = "savePasswordChange";
 
     public function showUserChatConfig(?BaseUserConfigForm $form = null): void
     {

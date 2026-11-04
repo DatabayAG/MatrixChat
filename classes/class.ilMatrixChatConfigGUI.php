@@ -35,18 +35,18 @@ require_once __DIR__ . "/../vendor/autoload.php";
  */
 class ilMatrixChatConfigGUI extends ilPluginConfigGUI
 {
-    public const CMD_SHOW_SETTINGS = "showSettings";
-    public const CMD_SAVE_SETTINGS = "saveSettings";
+    public const string CMD_SHOW_SETTINGS = "showSettings";
+    public const string CMD_SAVE_SETTINGS = "saveSettings";
 
-    public const CMD_SHOW_CHAT_PAGE_DESIGNER = "showChatPageDesigner";
-    public const CMD_SAVE_CHAT_PAGE_DESIGNER = "saveChatPageDesigner";
+    public const string CMD_SHOW_CHAT_PAGE_DESIGNER = "showChatPageDesigner";
+    public const string CMD_SAVE_CHAT_PAGE_DESIGNER = "saveChatPageDesigner";
 
-    public const TAB_PLUGIN_SETTINGS = "tab_plugin_settings";
-    public const TAB_CHAT_PAGE_DESIGNER = "tab_chat_page_designer";
+    public const string TAB_PLUGIN_SETTINGS = "tab_plugin_settings";
+    public const string TAB_CHAT_PAGE_DESIGNER = "tab_chat_page_designer";
 
-    public const TAB_MAIL_TEMPLATES = "tab_mail_templates";
+    public const string TAB_MAIL_TEMPLATES = "tab_mail_templates";
 
-    public const CLEANED_VALUE = "************";
+    public const string CLEANED_VALUE = "************";
 
     protected ilObjUser $user;
     protected ilLogger $logger;
