@@ -545,6 +545,7 @@ class ChatController extends BaseController
         if (!$form->checkInput()) {
             $form->setValuesByPost();
             $this->showChatSettings($form);
+            return;
         }
 
         $form->setValuesByPost();
