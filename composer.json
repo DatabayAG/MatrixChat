@@ -19,9 +19,9 @@
     "php": "^8.3 || ^8.4",
     "symfony/http-client": "^5.4",
     "ext-json": "*",
-    "mbeym/ilias-config-loader": "10.*",
-    "mbeym/user-field-loader": "10.*",
-    "mbeym/controller-handler": "10.*"
+    "mbeym/ilias-config-loader": "11.*",
+    "mbeym/user-field-loader": "11.*",
+    "mbeym/controller-handler": "11.*"
   },
   "require-dev": {
     "roave/security-advisories": "dev-latest",
