@@ -20,7 +20,6 @@
     "symfony/http-client": "^5.4",
     "ext-json": "*",
     "mbeym/ilias-config-loader": "11.*",
-    "mbeym/user-field-loader": "11.*",
     "mbeym/controller-handler": "11.*"
   },
   "require-dev": {
@@ -40,10 +39,6 @@
     {
       "type": "vcs",
       "url": "https://public-deploy:AN-vXiUY9q8e5ZKetPAw@gitlab.databay.de/mbeym/IliasConfigLoader"
-    },
-    {
-      "type": "vcs",
-      "url": "https://public-deploy:vRKWom9_PbykfxCAo8iv@gitlab.databay.de/mbeym/UserFieldLoader"
     },
     {
       "type": "vcs",

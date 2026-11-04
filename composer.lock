@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4f01c8e8cd0d703b99d22ecd3eb08542",
+    "content-hash": "ce7f64f439094ff29795a3af8e9d4a21",
     "packages": [
         {
             "name": "mbeym/controller-handler",
@@ -78,40 +78,6 @@
             ],
             "description": "A utility for easily loading plugin config data from and to object, ",
             "time": "2026-05-04T10:44:14+00:00"
-        },
-        {
-            "name": "mbeym/user-field-loader",
-            "version": "11.1.0",
-            "source": {
-                "type": "git",
-                "url": "https://public-deploy:vRKWom9_PbykfxCAo8iv@gitlab.databay.de/mbeym/UserFieldLoader",
-                "reference": "46592aebd11b520cb958200731d2f1a6428eecf1"
-            },
-            "require": {
-                "php": "^8.3 || ^8.4"
-            },
-            "require-dev": {
-                "captainhook/captainhook": "^5.10",
-                "friendsofphp/php-cs-fixer": "^3.11",
-                "rector/rector": "^2.1"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "ILIAS\\Plugin\\Libraries\\UserFieldLoader\\": "src/"
-                }
-            },
-            "license": [
-                "GPL"
-            ],
-            "authors": [
-                {
-                    "name": "Marvin Beym",
-                    "email": "mBeym@databay.de"
-                }
-            ],
-            "description": "A utility for loading ILIAS User Fields",
-            "time": "2026-05-21T08:41:36+00:00"
         },
         {
             "name": "psr/container",
