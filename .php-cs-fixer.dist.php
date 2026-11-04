@@ -1,18 +1,22 @@
 <?php
 
+use PhpCsFixer\Config;
+use PhpCsFixer\Finder;
+
 require_once __DIR__ . "/vendor/autoload.php";
 
 $dirs = array_filter([
-    __DIR__ . "/classes",
     __DIR__ . "/src",
+    __DIR__ . "/classes"
 ], is_dir(...));
 
-$finder = PhpCsFixer\Finder::create()
+
+$finder = Finder::create()
     ->exclude([__DIR__ . "/vendor"])
     ->in($dirs)
     ->name("*.php");
 
-return (new PhpCsFixer\Config())
+return (new Config())
     ->setUsingCache(false)
     ->setFinder($finder)
     ->setRules([
@@ -24,6 +28,8 @@ return (new PhpCsFixer\Config())
         "type_declaration_spaces" => true,
         "binary_operator_spaces" => true,
         "array_syntax" => ["syntax" => "short"],
+        "function_declaration" => ["closure_fn_spacing" => "none"],
+        "fully_qualified_strict_types" => ["import_symbols" => true],
         "no_superfluous_phpdoc_tags" => [
             "allow_mixed" => true,
             "remove_inheritdoc" => true,
