@@ -55,7 +55,6 @@ use ilParticipants;
 use ilRepositoryGUI;
 use ilTabsGUI;
 use ilUIPluginRouterGUI;
-use ReflectionClass;
 use ReflectionMethod;
 use Throwable;
 
@@ -790,15 +789,9 @@ class ChatController extends BaseController
         switch (ilObject::_lookupType($this->courseSettings->getCourseId(), true)) {
             case "crs":
                 $gui = new ilObjCourseGUI([], $this->courseSettings->getCourseId(), true);
-                $gui->prepareOutput();
-                $gui->setSubTabs("properties");
                 break;
             case "grp":
                 $gui = new ilObjGroupGUI([], $this->courseSettings->getCourseId(), true);
-                $gui->prepareOutput();
-                $guiRefClass = new ReflectionClass($gui);
-                $setSubTabsMethod = $guiRefClass->getMethod("setSubTabs");
-                $setSubTabsMethod->invoke($gui, "settings");
                 break;
         }
 
@@ -809,6 +802,11 @@ class ChatController extends BaseController
 
         if ($this->checkChatActivatedForObject()) {
             $this->tabs->clearSubTabs();
+
+            $this->tabs->setBackTarget(
+                $this->lng->txt("back"),
+                $this->ctrl->getLinkTargetByClass([ilRepositoryGUI::class, $gui::class], 'edit')
+            );
 
             $this->tabs->addTab(
                 self::TAB_CHAT,
@@ -826,13 +824,16 @@ class ChatController extends BaseController
             );
 
             if ($this->checkPermissionOnObject("write", false)) {
-                $this->tabs->addSubTab(
-                    self::SUB_TAB_MEMBERS,
-                    $this->plugin->txt("matrix.chat.members"),
-                    $this->getCommandLink(self::CMD_SHOW_CHAT_MEMBERS, [
-                        "ref_id" => $this->courseSettings->getCourseId()
-                    ])
-                );
+
+                if ($this->courseSettings->getMatrixRoomId()) {
+                    $this->tabs->addSubTab(
+                        self::SUB_TAB_MEMBERS,
+                        $this->plugin->txt("matrix.chat.members"),
+                        $this->getCommandLink(self::CMD_SHOW_CHAT_MEMBERS, [
+                            "ref_id" => $this->courseSettings->getCourseId()
+                        ])
+                    );
+                }
 
                 $this->tabs->addSubTab(
                     self::SUB_TAB_CHAT_SETTINGS,

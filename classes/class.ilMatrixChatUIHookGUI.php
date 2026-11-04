@@ -134,60 +134,11 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
 
     public function executeCommand(): void
     {
-        $cmdClass = $this->ctrl->getCmdClass();
-        if ($cmdClass === ilObjCourseGUI::class) {
-            $cmdClass = strtolower($cmdClass);
-        }
-        $nextClass = $this->ctrl->getNextClass();
         $cmd = $this->ctrl->getCmd();
-
-        $refId = $this->httpWrapper->query()->retrieve(
-            "ref_id",
-            $this->refinery->byTrying([
-                $this->refinery->kindlyTo()->int(),
-                $this->refinery->always(null)
-            ])
-        );
 
         $cmd = $this->httpWrapper->query()->has(ChatMemberTable::ID . "_table_nav")
             ? ChatController::getCommand(ChatController::CMD_SHOW_CHAT_MEMBERS)
             : $cmd;
-
-        if ($nextClass) {
-            if (!$refId) {
-                $this->uiUtil->sendFailure(sprintf(
-                    $this->plugin->txt("general.plugin.requiredParameterMissing"),
-                    "ref_id"
-                ), true);
-                $this->plugin->redirectToHome();
-            }
-
-            $objType = ilObject::_lookupType($refId, true);
-
-            $this->ctrl->setParameterByClass($cmdClass, "ref_id", $refId);
-
-            if ($nextClass === strtolower(ilObjectMetaDataGUI::class)) {
-                $this->ctrl->redirectByClass([
-                    ilRepositoryGUI::class,
-                    $objType === "crs" ? ilObjCourseGUI::class : ilObjGroupGUI::class,
-                    ilObjectMetaDataGUI::class,
-                    ilMDEditorGUI::class
-                ], $cmd);
-            }
-
-            $objGuiClass = $this->plugin->getObjGUIClassByType($objType);
-            if (!$objGuiClass) {
-                $this->dic->logger()->root()->error("Unable to redirect to gui class. Type '{$refId}' is not supported");
-                $this->plugin->redirectToHome();
-            }
-
-            $redirectCmdClasses = [];
-            foreach ([ilRepositoryGUI::class, $objGuiClass, $cmdClass] as $className) {
-                $redirectCmdClasses[] = strtolower($className);
-            }
-
-            $this->ctrl->redirectByClass(array_unique($redirectCmdClasses), $cmd);
-        }
 
         $this->controllerHandler->handleCommand($cmd);
     }
