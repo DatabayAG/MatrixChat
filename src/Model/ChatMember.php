@@ -17,15 +17,15 @@ declare(strict_types=1);
 
 namespace ILIAS\Plugin\MatrixChat\Model;
 
-class ChatMember
+readonly class ChatMember
 {
     public function __construct(
-        private readonly int $userId,
-        private readonly string $name,
-        private readonly string $login,
-        private readonly string $roleText,
-        private readonly string $status,
-        private readonly string $matrixUserId
+        private int $userId,
+        private string $name,
+        private string $login,
+        private string $roleText,
+        private string $status,
+        private string $matrixUserId
     ) {
     }
 

@@ -36,7 +36,7 @@ class CourseSettings
         return $this->matrixRoomId;
     }
 
-    public function setMatrixRoomId(?string $matrixRoomId): CourseSettings
+    public function setMatrixRoomId(?string $matrixRoomId): self
     {
         $this->matrixRoomId = $matrixRoomId;
         return $this;

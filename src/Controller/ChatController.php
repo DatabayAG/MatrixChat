@@ -775,8 +775,6 @@ class ChatController extends BaseController
         );
         $this->http->sendResponse();
         $this->http->close();
-        exit;
-
     }
 
     public function redirectToInfoTab(): void

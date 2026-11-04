@@ -20,14 +20,14 @@ declare(strict_types=1);
 
 namespace ILIAS\Plugin\MatrixChat\Model;
 
-class MailError
+readonly class MailError
 {
     public function __construct(
-        private readonly string $userLogin,
-        private readonly string $error,
-        private readonly int $objRefId,
-        private readonly string $templateId,
-        private readonly string $language
+        private string $userLogin,
+        private string $error,
+        private int $objRefId,
+        private string $templateId,
+        private string $language
     ) {
     }
 

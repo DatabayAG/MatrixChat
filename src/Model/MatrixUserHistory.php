@@ -31,13 +31,13 @@ class MatrixUserHistory
     {
     }
 
-    public function setId(int $id): MatrixUserHistory
+    public function setId(int $id): self
     {
         $this->id = $id;
         return $this;
     }
 
-    public function setCreatedAt(DateTime $createdAt): MatrixUserHistory
+    public function setCreatedAt(DateTime $createdAt): self
     {
         $this->createdAt = $createdAt;
         return $this;

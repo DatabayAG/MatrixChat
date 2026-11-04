@@ -37,20 +37,20 @@ use ilLanguage;
 use ilMatrixChatPlugin;
 use Psr\Http\Message\ServerRequestInterface;
 
-class MailTemplatesTable implements DataRetrieval
+readonly class MailTemplatesTable implements DataRetrieval
 {
-    private readonly ilLanguage $lng;
-    private readonly ilMatrixChatPlugin $plugin;
-    private readonly Data $table;
-    private readonly UiFactory $uiFactory;
-    private readonly Renderer $uiRenderer;
-    private readonly TableFactory $uiTableFactory;
-    private readonly ServerRequestInterface $request;
+    private ilLanguage $lng;
+    private ilMatrixChatPlugin $plugin;
+    private Data $table;
+    private UiFactory $uiFactory;
+    private Renderer $uiRenderer;
+    private TableFactory $uiTableFactory;
+    private ServerRequestInterface $request;
 
     public function __construct(
-        private readonly Container $dic,
-        private readonly MailTemplatesController $controller,
-        private readonly MailTemplatesRepository $repo,
+        private Container $dic,
+        private MailTemplatesController $controller,
+        private MailTemplatesRepository $repo,
     ) {
 
         $this->plugin = ilMatrixChatPlugin::getInstance();
@@ -68,8 +68,9 @@ class MailTemplatesTable implements DataRetrieval
         array $visible_column_ids,
         Range $range,
         Order $order,
-        ?array $filter_data,
-        ?array $additional_parameters
+        mixed $additional_viewcontrol_data,
+        mixed $filter_data,
+        mixed $additional_parameters
     ): Generator {
         $table_rows = $this->buildTableRows($this->repo->readAllMappedByLanguageAndTemplateId());
 
@@ -78,7 +79,7 @@ class MailTemplatesTable implements DataRetrieval
         }
     }
 
-    public function getTotalRowCount(?array $filter_data, ?array $additional_parameters): ?int
+    public function getTotalRowCount(mixed $additional_viewcontrol_data, mixed $filter_data, mixed $additional_parameters): ?int
     {
         return count($this->dic->language()->getInstalledLanguages());
     }
@@ -87,6 +88,7 @@ class MailTemplatesTable implements DataRetrieval
     {
 
         return $this->uiTableFactory->data(
+            $this,
             $this->plugin->txt("config.mailTemplates.title"),
             [
                 "language" => $this->uiTableFactory->column()
@@ -98,8 +100,7 @@ class MailTemplatesTable implements DataRetrieval
                 "matrixAccount" => $this->uiTableFactory->column()
                     ->text($this->plugin->txt("config.mailTemplates.template.matrixAccount"))
                     ->withIsSortable(false)
-            ],
-            $this
+            ]
         )
             ->withId("MailTemplatesTable")
             ->withRequest($this->request);

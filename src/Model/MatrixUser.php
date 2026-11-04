@@ -44,7 +44,7 @@ class MatrixUser
         return $this->accessToken;
     }
 
-    public function setAccessToken(string $accessToken): MatrixUser
+    public function setAccessToken(string $accessToken): self
     {
         $this->accessToken = $accessToken;
         return $this;
@@ -60,7 +60,7 @@ class MatrixUser
         return $this->exists;
     }
 
-    public function setDeviceId(string $deviceId): MatrixUser
+    public function setDeviceId(string $deviceId): self
     {
         $this->deviceId = $deviceId;
         return $this;

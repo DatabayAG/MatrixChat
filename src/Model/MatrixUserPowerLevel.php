@@ -33,7 +33,7 @@ class MatrixUserPowerLevel
         return $this->powerLevel;
     }
 
-    public function setPowerLevel(int $powerLevel): MatrixUserPowerLevel
+    public function setPowerLevel(int $powerLevel): self
     {
         $this->powerLevel = $powerLevel;
         return $this;

@@ -57,7 +57,7 @@ class MailTemplate
         return $this->exists;
     }
 
-    public function setExists(bool $exists): MailTemplate
+    public function setExists(bool $exists): self
     {
         $this->exists = $exists;
         return $this;
