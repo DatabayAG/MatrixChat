@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace ILIAS\Plugin\MatrixChat\Controller;
 
 use ilAuthUtils;
+use ilDashboardGUI;
 use ILIAS\DI\Container;
 use ILIAS\Filesystem\Stream\Streams;
 use ILIAS\HTTP\Services;
@@ -33,7 +34,6 @@ use ILIAS\Plugin\MatrixChat\Repository\CourseSettingsRepository;
 use ILIAS\Plugin\MatrixChat\Repository\MatrixUserHistoryRepository;
 use ILIAS\Plugin\MatrixChat\Repository\QueuedInvitesRepository;
 use ILIAS\Plugin\MatrixChat\Utils\UiUtil;
-use ILIAS\User\Presentation\SettingsTabs;
 use ILIAS\User\Settings\PersonalSettingsGUI;
 use ilLanguage;
 use ilLink;
@@ -46,7 +46,6 @@ use ilParticipants;
 use ilRepositoryGUI;
 use ilTabsGUI;
 use ilUIPluginRouterGUI;
-use ReflectionMethod;
 
 abstract class BaseUserConfigController extends BaseController
 {
@@ -293,19 +292,16 @@ abstract class BaseUserConfigController extends BaseController
 
     public function injectTabs(string $selectedTabId): void
     {
-        $gui = new PersonalSettingsGUI();
-
-        $sub_tabs = new SettingsTabs(
-            $this->dic->tabs(),
-            $this->lng,
-            $this->ctrl,
-            $this->dic->settings(),
-            $this->user
-        );
-
-        $sub_tabs->initializeTabs();
         $this->mainTpl->setTitle($this->lng->txt('personal_settings'));
 
+        $this->tabs->clearTargets();
+        $this->tabs->setBackTarget(
+            $this->lng->txt("back"),
+            $this->ctrl->getLinkTargetByClass(
+                [ilDashboardGUI::class, PersonalSettingsGUI::class],
+                "show"
+            ),
+        );
         $this->tabs->setForcePresentationOfSingleTab(true);
 
         $this->tabs->addTab(

@@ -32,8 +32,6 @@ use ILIAS\User\Settings\PersonalSettingsGUI;
 
 /**
  * @ilCtrl_isCalledBy  ilMatrixChatUIHookGUI: ilUIPluginRouterGUI
- * @ilCtrl_Calls       ilMatrixChatUIHookGUI: PersonalSettingsGUI
- * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilMailOptionsGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilObjGroupGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilGroupMembershipGUI
  * @ilCtrl_Calls       ilMatrixChatUIHookGUI: ilObjectMetaDataGUI
@@ -156,19 +154,6 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
             : $cmd;
 
         if ($nextClass) {
-            switch ($nextClass) {
-                case strtolower(PersonalSettingsGUI::class):
-                    $this->ctrl->redirectByClass([ilDashboardGUI::class, $cmdClass], $cmd);
-                    break;
-                case strtolower(ilMailOptionsGUI::class):
-                    $this->ctrl->setParameterByClass($cmdClass, "referrer", PersonalSettingsGUI::class);
-                    $this->ctrl->redirectByClass(
-                        [ilDashboardGUI::class, PersonalSettingsGUI::class, $cmdClass],
-                        $cmd
-                    );
-                    break;
-            }
-
             if (!$refId) {
                 $this->uiUtil->sendFailure(sprintf(
                     $this->plugin->txt("general.plugin.requiredParameterMissing"),
@@ -210,26 +195,17 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
     private function injectChatUserConfigTab(Container $dic): void
     {
         $tabs = $dic->tabs();
-        $referrer = $this->httpWrapper->query()->retrieve(
-            "referrer",
-            $this->refinery->byTrying([
-                $this->refinery->kindlyTo()->string(),
-                $this->refinery->always(null)
-            ])
-        );
 
-        $cmd_class = $this->httpWrapper->query()->retrieve(
+        $cmd_class = strtolower($this->httpWrapper->query()->retrieve(
             "cmdClass",
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->string(),
                 $this->refinery->always("")
             ])
-        );
+        ));
 
         if (
             $cmd_class !== strtolower($this->plugin->cleanNamespacedCmdClass(PersonalSettingsGUI::class))
-            && !$referrer
-            && ($referrer && strtolower($referrer) !== strtolower($this->plugin->cleanNamespacedCmdClass(PersonalSettingsGUI::class)))
         ) {
             return;
         }
