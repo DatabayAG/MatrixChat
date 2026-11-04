@@ -27,7 +27,7 @@ use ILIAS\Plugin\Libraries\ControllerHandler\ControllerHandler;
 use ILIAS\Plugin\MatrixChat\Api\MatrixApi;
 use ILIAS\Plugin\MatrixChat\Api\MatrixApiException;
 use ILIAS\Plugin\MatrixChat\Form\BaseUserConfigForm;
-use ILIAS\Plugin\MatrixChat\Model\Room\MatrixSpace;
+use ILIAS\Plugin\MatrixChat\Model\MatrixSpace;
 use ILIAS\Plugin\MatrixChat\Model\UserConfig;
 use ILIAS\Plugin\MatrixChat\Model\UserRoomAddQueue;
 use ILIAS\Plugin\MatrixChat\Repository\CourseSettingsRepository;

@@ -23,7 +23,7 @@ use ILIAS\Plugin\MatrixChat\Model\MatrixRoom;
 use ILIAS\Plugin\MatrixChat\Model\MatrixUser;
 use ILIAS\Plugin\MatrixChat\Model\MatrixUserPowerLevel;
 use ILIAS\Plugin\MatrixChat\Model\PluginConfig;
-use ILIAS\Plugin\MatrixChat\Model\Room\MatrixSpace;
+use ILIAS\Plugin\MatrixChat\Model\MatrixSpace;
 use ilLogger;
 use ilMatrixChatPlugin;
 use ilProxySettings;
