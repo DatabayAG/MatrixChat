@@ -15,6 +15,8 @@
 
 declare(strict_types=1);
 
+use ILIAS\Cron\CronJob;
+use ILIAS\Cron\Job\JobProvider;
 use ILIAS\DI\Container;
 use ILIAS\Plugin\MatrixChat\Enum\PluginAsset;
 use ILIAS\Plugin\MatrixChat\Api\MatrixApi;
@@ -31,7 +33,7 @@ use ILIAS\Plugin\MatrixChat\Utils\UiUtil;
 
 require_once __DIR__ . "/../vendor/autoload.php";
 
-class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements ilCronJobProvider
+class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvider
 {
     public const string ID = "mcc";
 
@@ -449,7 +451,7 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements ilCronJobP
     /**
      * @throws Exception
      */
-    public function getCronJobInstance(string $jobId): ilCronJob
+    public function getCronJobInstance(string $jobId): CronJob
     {
         foreach ($this->getCronJobInstances() as $cronJobInstance) {
             if ($cronJobInstance->getId() === $jobId) {

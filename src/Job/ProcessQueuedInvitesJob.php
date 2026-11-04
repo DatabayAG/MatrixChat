@@ -17,9 +17,9 @@ declare(strict_types=1);
 
 namespace ILIAS\Plugin\MatrixChat\Job;
 
-use ilCronJob;
-use ilCronJobResult;
-use ILIAS\Cron\Schedule\CronJobScheduleType;
+use ILIAS\Cron\CronJob;
+use ILIAS\Cron\Job\JobResult;
+use ILIAS\Cron\Job\Schedule\JobScheduleType;
 use ILIAS\DI\Container;
 use ILIAS\Plugin\MatrixChat\Controller\ChatController;
 use ILIAS\Plugin\MatrixChat\Model\UserConfig;
@@ -34,7 +34,7 @@ use ilParticipants;
 use ReflectionClass;
 use Throwable;
 
-class ProcessQueuedInvitesJob extends ilCronJob
+class ProcessQueuedInvitesJob extends CronJob
 {
     private readonly Container $dic;
     private readonly ilLogger $logger;
@@ -74,9 +74,9 @@ class ProcessQueuedInvitesJob extends ilCronJob
         return true;
     }
 
-    public function getDefaultScheduleType(): CronJobScheduleType
+    public function getDefaultScheduleType(): JobScheduleType
     {
-        return CronJobScheduleType::SCHEDULE_TYPE_IN_HOURS;
+        return JobScheduleType::IN_HOURS;
     }
 
     public function getDefaultScheduleValue(): ?int
@@ -84,9 +84,9 @@ class ProcessQueuedInvitesJob extends ilCronJob
         return 1;
     }
 
-    public function run(): ilCronJobResult
+    public function run(): JobResult
     {
-        $cronResult = new ilCronJobResult();
+        $cronResult = new JobResult();
 
         $matrixApi = $this->plugin->getMatrixApi();
 
@@ -250,7 +250,7 @@ class ProcessQueuedInvitesJob extends ilCronJob
             }
         }
 
-        $cronResult->setStatus(ilCronJobResult::STATUS_OK);
+        $cronResult->setStatus(JobResult::STATUS_OK);
         $cronResult->setMessage(sprintf(
             $this->plugin->txt("job.result"),
             $total,
