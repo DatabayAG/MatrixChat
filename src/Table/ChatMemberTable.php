@@ -150,7 +150,7 @@ class ChatMemberTable extends ilTable2GUI
             $table_data[] = [
                 "checkbox" => ilLegacyFormElementsUtil::formCheckbox(
                     false,
-                    "userId[]",
+                    "user_id[]",
                     (string) $chat_member->getUserId()
                 ),
                 "name" => $chat_member->getName(),
