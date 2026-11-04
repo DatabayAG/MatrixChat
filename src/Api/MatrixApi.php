@@ -218,22 +218,18 @@ class MatrixApi
 
     public function getRestApiUser(): MatrixUser
     {
-        if (self::$restApiUser === null) {
-            self::$restApiUser = $this->apiTokenLogin(
-                $this->plugin->getPluginConfig()->getMatrixRestApiUserApiToken()
-            );
-        }
+        self::$restApiUser ??= $this->apiTokenLogin(
+            $this->plugin->getPluginConfig()->getMatrixRestApiUserApiToken()
+        );
 
         return self::$restApiUser;
     }
 
     public function getAdminUser(): MatrixUser
     {
-        if (self::$adminUser === null) {
-            self::$adminUser = $this->apiTokenLogin(
-                $this->plugin->getPluginConfig()->getMatrixAdminApiToken(),
-            );
-        }
+        self::$adminUser ??= $this->apiTokenLogin(
+            $this->plugin->getPluginConfig()->getMatrixAdminApiToken(),
+        );
 
         return self::$adminUser;
     }

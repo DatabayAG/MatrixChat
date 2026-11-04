@@ -131,9 +131,7 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements ilCronJobP
 
     public function isUserAdmin(?int $userId = null, ?int $roleId = null): bool
     {
-        if ($userId === null) {
-            $userId = $this->user->getId();
-        }
+        $userId ??= $this->user->getId();
 
         if ($roleId === null) {
             if (defined("SYSTEM_ROLE_ID")) {
