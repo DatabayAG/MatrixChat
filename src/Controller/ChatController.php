@@ -122,9 +122,9 @@ class ChatController extends BaseController
         $this->user = $this->dic->user();
         $this->ui_util = new UiUtil($this->dic);
 
-        $this->course_settings_repo = CourseSettingsRepository::getInstance($dic->database());
+        $this->course_settings_repo = new CourseSettingsRepository($dic->database());
         $this->course_settings = $this->course_settings_repo->read($this->ref_id);
-        $this->queued_invites_repo = QueuedInvitesRepository::getInstance();
+        $this->queued_invites_repo = new QueuedInvitesRepository($dic->database());
 
         $this->mail_templates_controller = MailTemplatesController::getInstance($this->controller_handler);
     }

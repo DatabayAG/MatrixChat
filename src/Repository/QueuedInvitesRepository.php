@@ -25,26 +25,13 @@ class QueuedInvitesRepository
 {
     public const string TABLE_NAME = "mcc_queued_invites";
 
-    private static ?QueuedInvitesRepository $instance = null;
     protected ilDBInterface $db;
 
 
     public function __construct(?ilDBInterface $db = null)
     {
-        if ($db) {
-            $this->db = $db;
-        } else {
-            global $DIC;
-            $this->db = $DIC->database();
-        }
-    }
-
-    public static function getInstance(?ilDBInterface $db = null): self
-    {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db);
+        global $DIC;
+        $this->db = $db ?? $DIC->database();
     }
 
     public function exists(int $user_id, int $ref_id): bool

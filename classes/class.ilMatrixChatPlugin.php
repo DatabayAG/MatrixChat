@@ -54,8 +54,8 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements JobProvide
         global $DIC;
         $this->dic = $DIC;
         $this->settings = new ilSetting(self::class);
-        $this->queued_invites_repo = QueuedInvitesRepository::getInstance($this->dic->database());
-        $this->course_settings_repo = CourseSettingsRepository::getInstance($this->dic->database());
+        $this->queued_invites_repo = new QueuedInvitesRepository($this->dic->database());
+        $this->course_settings_repo = new CourseSettingsRepository($this->dic->database());
         $this->ui_util = new UiUtil();
         $this->user = $this->dic->user();
         $this->logger = $this->dic->logger()->root();

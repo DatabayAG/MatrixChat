@@ -200,7 +200,7 @@ class ilMatrixChatUIHookGUI extends ilUIHookPluginGUI
             return;
         }
 
-        $course_settings = CourseSettingsRepository::getInstance($this->dic->database())->read($ref_id);
+        $course_settings = (new CourseSettingsRepository($this->dic->database()))->read($ref_id);
 
         if (
             (

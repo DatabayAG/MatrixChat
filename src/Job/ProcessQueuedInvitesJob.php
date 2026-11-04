@@ -45,8 +45,8 @@ class ProcessQueuedInvitesJob extends CronJob
     {
         $this->dic = $dic;
         $this->logger = $this->dic->logger()->root();
-        $this->queued_invites_repo = QueuedInvitesRepository::getInstance($this->dic->database());
-        $this->course_settings_repo = CourseSettingsRepository::getInstance();
+        $this->queued_invites_repo = new QueuedInvitesRepository($this->dic->database());
+        $this->course_settings_repo = new CourseSettingsRepository($this->dic->database());
     }
 
     public function getId(): string

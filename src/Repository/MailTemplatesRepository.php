@@ -28,36 +28,22 @@ class MailTemplatesRepository
 {
     public const string TABLE_NAME = "mcc_mail_templates";
 
-    private static ?MailTemplatesRepository $instance = null;
     protected ilDBInterface $db;
 
     /** @var string[] */
     private readonly array $available_languages;
     private readonly ilLanguage $lng;
 
-    public function __construct(?ilDBInterface $db = null, ?array $available_languages = null)
+    public function __construct(?ilDBInterface $db = null, ?ilLanguage $lng = null, ?array $available_languages = null)
     {
         global $DIC;
+        $this->db = $db ?? $DIC->database();
 
-        if ($db) {
-            $this->db = $db;
-        } else {
-            $this->db = $DIC->database();
-        }
-
-        $this->lng = $DIC->language();
+        $this->lng = $lng ?? $DIC->language();
         if (!$available_languages) {
-            $available_languages = $DIC->language()->getInstalledLanguages();
+            $available_languages = $this->lng->getInstalledLanguages();
         }
         $this->available_languages = $available_languages;
-    }
-
-    public static function getInstance(?ilDBInterface $db = null, ?array $available_languages = null): self
-    {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db, $available_languages);
     }
 
     public function exists(string $template_id, string $language): bool

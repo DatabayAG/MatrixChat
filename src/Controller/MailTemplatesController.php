@@ -76,7 +76,11 @@ class MailTemplatesController extends BaseController
         $this->tabs = $this->dic->tabs();
         $this->logger = $this->dic->logger()->root();
         $this->available_languages = $this->dic->language()->getInstalledLanguages();
-        $this->mail_template_repo = MailTemplatesRepository::getInstance($this->dic->database(), $this->available_languages);
+        $this->mail_template_repo = new MailTemplatesRepository(
+            $this->dic->database(),
+            $this->dic->language(),
+            $this->available_languages
+        );
         $this->ui_util = new UiUtil($this->dic);
     }
 
