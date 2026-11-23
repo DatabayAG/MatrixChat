@@ -371,7 +371,7 @@ class ilMatrixChatPlugin extends ilUserInterfaceHookPlugin implements ilCronJobP
         } elseif (
             !$room->isMember($matrixUser)
         ) {
-            if ($space && !$this->getMatrixApi()->inviteUserToRoom($matrixUser, $space)) {
+            if ($space && !$this->getMatrixApi()->inviteUserToRoom($matrixUser, $space, $power_level)) {
                 $this->logger->warning(sprintf(
                     "Inviting matrix-user '%s' to space '%s' failed",
                     $matrixUser->getId(),

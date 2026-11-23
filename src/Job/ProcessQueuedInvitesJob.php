@@ -192,6 +192,8 @@ class ProcessQueuedInvitesJob extends ilCronJob
                     continue;
                 }
 
+                $power_level = $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId());
+
                 if ($space && !$space->isMember($matrixUser)) {
                     if ($matrixApi->getStatusOfUserInRoom(
                         $space,
@@ -207,7 +209,7 @@ class ProcessQueuedInvitesJob extends ilCronJob
                     }
 
                     //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
-                    if ($matrixApi->inviteUserToRoom($matrixUser, $space)) {
+                    if ($matrixApi->inviteUserToRoom($matrixUser, $space, $power_level)) {
                         $this->logger->info(sprintf(
                             "Invited user '%s' to space '%s'",
                             $matrixUser->getId(),
@@ -230,7 +232,7 @@ class ProcessQueuedInvitesJob extends ilCronJob
                 }
 
                 //Todo: Can possibly be replaced with this->plugin->inviteParticipant in the future to reduce code size.
-                if ($matrixApi->inviteUserToRoom($matrixUser, $room, $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()))) {
+                if ($matrixApi->inviteUserToRoom($matrixUser, $room, $power_level)) {
                     $this->logger->info(sprintf(
                         "Invited user '%s' to room '%s' created for object with ref-id '%s'",
                         $matrixUser->getId(),
