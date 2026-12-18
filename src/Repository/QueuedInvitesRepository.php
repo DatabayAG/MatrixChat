@@ -23,44 +23,31 @@ use ILIAS\Plugin\MatrixChat\Model\UserRoomAddQueue;
 
 class QueuedInvitesRepository
 {
-    private static ?QueuedInvitesRepository $instance = null;
+    public const string TABLE_NAME = "mcc_queued_invites";
+
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_queued_invites";
 
     public function __construct(?ilDBInterface $db = null)
     {
-        if ($db) {
-            $this->db = $db;
-        } else {
-            global $DIC;
-            $this->db = $DIC->database();
-        }
+        global $DIC;
+        $this->db = $db ?? $DIC->database();
     }
 
-    public static function getInstance(?ilDBInterface $db = null): self
-    {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db);
-    }
-
-    public function exists(int $userId, int $refId): bool
+    public function exists(int $user_id, int $ref_id): bool
     {
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE user_id = %s AND ref_id = %s",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER],
-            [$userId, $refId]
+            [$user_id, $ref_id]
         );
 
         return $result->numRows() === 1;
     }
 
-    public function create(UserRoomAddQueue $userRoomAddQueue): bool
+    public function create(UserRoomAddQueue $user_room_add_queue): bool
     {
-        if ($this->exists($userRoomAddQueue->getUserId(), $userRoomAddQueue->getRefId())) {
+        if ($this->exists($user_room_add_queue->getUserId(), $user_room_add_queue->getRefId())) {
             return false;
         }
 
@@ -68,39 +55,39 @@ class QueuedInvitesRepository
             "INSERT INTO " . self::TABLE_NAME . " (user_id, ref_id) VALUES (%s, %s)",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER],
             [
-                    $userRoomAddQueue->getUserId(),
-                    $userRoomAddQueue->getRefId(),
+                    $user_room_add_queue->getUserId(),
+                    $user_room_add_queue->getRefId(),
                 ]
         ) === 1;
     }
 
-    public function deleteAll(int $refId): void
+    public function deleteAll(int $ref_id): void
     {
         $this->db->manipulateF(
             "DELETE FROM " . self::TABLE_NAME . " WHERE ref_id = %s",
             [ilDBConstants::T_INTEGER],
-            [$refId]
+            [$ref_id]
         );
     }
 
-    public function delete(UserRoomAddQueue $userRoomAddQueue): bool
+    public function delete(UserRoomAddQueue $user_room_add_queue): bool
     {
         return $this->db->manipulateF(
             "DELETE FROM " . self::TABLE_NAME . " WHERE user_id = %s AND ref_id = %s",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER],
             [
-                    $userRoomAddQueue->getUserId(),
-                    $userRoomAddQueue->getRefId(),
+                    $user_room_add_queue->getUserId(),
+                    $user_room_add_queue->getRefId(),
                 ]
         ) === 1;
     }
 
-    public function read(int $userId, int $objRefId): ?UserRoomAddQueue
+    public function read(int $user_id, int $obj_ref_id): ?UserRoomAddQueue
     {
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE user_id = %s AND ref_id = %s",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER],
-            [$userId, $objRefId]
+            [$user_id, $obj_ref_id]
         );
 
         $data = $this->db->fetchAssoc($result);
@@ -113,12 +100,12 @@ class QueuedInvitesRepository
     }
 
     /** @return UserRoomAddQueue[] */
-    public function readAllByUserId(int $userId): array
+    public function readAllByUserId(int $user_id): array
     {
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE user_id = %s",
             [ilDBConstants::T_INTEGER],
-            [$userId]
+            [$user_id]
         );
 
         $data = [];
@@ -137,23 +124,23 @@ class QueuedInvitesRepository
 
         $data = [];
         while ($row = $this->db->fetchAssoc($result)) {
-            $refId = (int) $row["ref_id"];
-            if (!array_key_exists($refId, $data)) {
-                $data[$refId] = [];
+            $ref_id = (int) $row["ref_id"];
+            if (!array_key_exists($ref_id, $data)) {
+                $data[$ref_id] = [];
             }
 
-            $data[$refId][] = new UserRoomAddQueue((int) $row["user_id"], $refId);
+            $data[$ref_id][] = new UserRoomAddQueue((int) $row["user_id"], $ref_id);
         }
         return $data;
     }
 
     /** @return UserRoomAddQueue[] */
-    public function readAllByRefId(int $refId): array
+    public function readAllByRefId(int $ref_id): array
     {
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE ref_id = %s",
             [ilDBConstants::T_INTEGER],
-            [$refId]
+            [$ref_id]
         );
 
         $data = [];

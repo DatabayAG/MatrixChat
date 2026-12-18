@@ -19,19 +19,19 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
-use Rector\Set\ValueObject\LevelSetList;
-use Rector\Set\ValueObject\SetList;
+use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\ValueObject\PhpVersion;
 
+$dirs = array_filter([
+    __DIR__ . "/src",
+    __DIR__ . "/classes"
+], is_dir(...));
+
 return RectorConfig::configure()
-    ->withPaths([
-        __DIR__ . '/classes',
-        __DIR__ . '/src',
-    ])
+    ->withPaths($dirs)
     ->withoutParallel()
-    ->withPhpVersion(PhpVersion::PHP_81)
-    ->withSets([
-        SetList::PHP_81,
-        SetList::PHP_82,
-        LevelSetList::UP_TO_PHP_81,
+    ->withPhpVersion(PhpVersion::PHP_83)
+    ->withPhpSets()
+    ->withSkip([
+        ClosureToArrowFunctionRector::class
     ]);

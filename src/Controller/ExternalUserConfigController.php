@@ -31,23 +31,23 @@ class ExternalUserConfigController extends BaseUserConfigController
         self::buildPermanentLink(true);
 
         $this->injectTabs(self::TAB_USER_CHAT_CONFIG);
-        $this->mainTpl->loadStandardTemplate();
+        $this->main_tpl->loadStandardTemplate();
 
         if (!$form) {
             $form = new ExternalUserConfigForm(
                 $this,
                 $this->user,
-                $this->userConfig->getMatrixUserId(),
-                $this->userConfig->getAuthMethod(),
-                !$this->matrixApi->userExists($this->buildMatrixUserId())
+                $this->user_config->getMatrixUserId(),
+                $this->user_config->getAuthMethod(),
+                !$this->matrix_api->userExists($this->buildMatrixUserId())
             );
 
             $form->setValuesByArray(array_merge(
-                $this->userConfig->toArray(),
+                $this->user_config->toArray(),
                 [
                     "connectedHomeserver" => $this->plugin->getPluginConfig()->getMatrixServerUrl(),
                     "matrixUsername" => $this->buildMatrixUserId(),
-                    "matrixAccount" => $this->userConfig->getMatrixUserId(),
+                    "matrixAccount" => $this->user_config->getMatrixUserId(),
                     "authMethod" => PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER
                 ]
             ), true);
@@ -66,7 +66,7 @@ class ExternalUserConfigController extends BaseUserConfigController
             $this->user,
             null,
             null,
-            !$this->matrixApi->userExists($this->buildMatrixUserId())
+            !$this->matrix_api->userExists($this->buildMatrixUserId())
         );
 
         if (!$form->checkInput()) {
@@ -77,33 +77,33 @@ class ExternalUserConfigController extends BaseUserConfigController
 
         $form->setValuesByPost();
 
-        $authMethod = $form->getInput("authMethod");
-        $this->userConfig->setAuthMethod($form->getInput("authMethod"));
+        $auth_method = $form->getInput("authMethod");
+        $this->user_config->setAuthMethod($form->getInput("authMethod"));
 
-        if ($authMethod === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
-            $matrixUserId = $this->buildMatrixUserId();
+        if ($auth_method === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
+            $matrix_user_id = $this->buildMatrixUserId();
 
         } else {
-            $matrixUserId = $form->getInput("matrixAccount");
+            $matrix_user_id = $form->getInput("matrixAccount");
         }
 
-        $this->userConfig
-            ->setMatrixUserId($matrixUserId)
+        $this->user_config
+            ->setMatrixUserId($matrix_user_id)
             ->save();
 
-        $this->uiUtil->sendSuccess($this->plugin->txt("config.user.save.success"));
+        $this->ui_util->sendSuccess($this->plugin->txt("config.user.save.success"));
 
-        if (!$this->matrixUserHistoryRepo->create(new MatrixUserHistory($this->user->getId(), $matrixUserId))) {
+        if (!$this->matrix_user_history_repo->create(new MatrixUserHistory($this->user->getId(), $matrix_user_id))) {
             $this->logger->warning(sprintf(
                 "Unable to create history entry for ilias user with id '%s' setting matrix user to '%s'",
                 $this->user->getId(),
-                $matrixUserId
+                $matrix_user_id
             ));
         }
 
         $result = $this->processUserRoomAddQueue($this->user);
         if ($result) {
-            $this->uiUtil->sendInfo($result);
+            $this->ui_util->sendInfo($result);
         }
         $this->redirectToCommand(self::CMD_SHOW_USER_CHAT_CONFIG);
     }

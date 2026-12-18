@@ -24,42 +24,28 @@ use ILIAS\Plugin\MatrixChat\Model\MatrixUserHistory;
 
 class MatrixUserHistoryRepository
 {
-    private static ?MatrixUserHistoryRepository $instance = null;
-    protected ilDBInterface $db;
+    public const string TABLE_NAME = "mcc_matrix_usr_history";
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_matrix_usr_history";
+    protected ilDBInterface $db;
 
     public function __construct(?ilDBInterface $db = null)
     {
-        if ($db) {
-            $this->db = $db;
-        } else {
-            global $DIC;
-            $this->db = $DIC->database();
-        }
+        global $DIC;
+        $this->db = $db ?? $DIC->database();
     }
 
-    public static function getInstance(?ilDBInterface $db = null): self
+    public function create(MatrixUserHistory $matrix_user_history): bool
     {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db);
-    }
-
-    public function create(MatrixUserHistory $matrixUserHistory): bool
-    {
-        $matrixUserHistory->setCreatedAt(new DateTime());
-        $matrixUserHistory->setId($this->db->nextId(self::TABLE_NAME));
+        $matrix_user_history->setCreatedAt(new DateTime());
+        $matrix_user_history->setId($this->db->nextId(self::TABLE_NAME));
         return $this->db->manipulateF(
             "INSERT INTO " . self::TABLE_NAME . " (id, user_id, matrix_user_id, created_at) VALUES (%s, %s, %s, %s)",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_INTEGER, ilDBConstants::T_TEXT, ilDBConstants::T_INTEGER],
             [
-                    $matrixUserHistory->getId(),
-                    $matrixUserHistory->getUserId(),
-                    $matrixUserHistory->getMatrixUserId(),
-                    $matrixUserHistory->getCreatedAt()->getTimestamp()
+                    $matrix_user_history->getId(),
+                    $matrix_user_history->getUserId(),
+                    $matrix_user_history->getMatrixUserId(),
+                    $matrix_user_history->getCreatedAt()->getTimestamp()
                 ]
         ) === 1;
     }

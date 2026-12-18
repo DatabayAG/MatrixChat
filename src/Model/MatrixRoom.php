@@ -48,10 +48,10 @@ class MatrixRoom
         return $this->members;
     }
 
-    public function isMember(MatrixUser|string $matrixUserOrId): bool
+    public function isMember(MatrixUser|string $matrix_user_or_id): bool
     {
-        $matrixUserID = $matrixUserOrId instanceof MatrixUser ? $matrixUserOrId->getId() : $matrixUserOrId;
-        return in_array($matrixUserID, $this->getMembers(), true);
+        $matrix_user_i_d = $matrix_user_or_id instanceof MatrixUser ? $matrix_user_or_id->getId() : $matrix_user_or_id;
+        return in_array($matrix_user_i_d, $this->getMembers(), true);
     }
 
     public function exists(): bool

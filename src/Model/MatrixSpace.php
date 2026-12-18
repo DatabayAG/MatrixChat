@@ -15,9 +15,7 @@
 
 declare(strict_types=1);
 
-namespace ILIAS\Plugin\MatrixChat\Model\Room;
-
-use ILIAS\Plugin\MatrixChat\Model\MatrixRoom;
+namespace ILIAS\Plugin\MatrixChat\Model;
 
 class MatrixSpace extends MatrixRoom
 {

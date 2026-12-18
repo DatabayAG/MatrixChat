@@ -55,79 +55,78 @@ use ilParticipants;
 use ilRepositoryGUI;
 use ilTabsGUI;
 use ilUIPluginRouterGUI;
-use ReflectionClass;
 use ReflectionMethod;
 use Throwable;
 
 class ChatController extends BaseController
 {
-    public const CMD_SHOW_CHAT = "showChat";
-    public const CMD_SHOW_CHAT_SETTINGS = "showChatSettings";
-    public const CMD_CREATE_ROOM = "createRoom";
-    public const CMD_SHOW_CONFIRM_DELETE_ROOM = "showConfirmDeleteRoom";
-    public const CMD_DELETE_ROOM = "deleteRoom";
-    public const CMD_SHOW_CHAT_MEMBERS = "showChatMembers";
-    public const CMD_INVITE_SELECTED_PARTICIPANTS = "inviteSelectedParticipants";
-    public const CMD_INVITE_PARTICIPANT = "inviteParticipant";
-    public const CMD_APPLY_MEMBER_TABLE_FILTER = "applyMemberTableFilter";
-    public const CMD_RESET_MEMBER_TABLE_FILTER = "resetMemberTableFilter";
-    public const AJAX_CMD_AUTOCOMPLETE_SPACE_NAME = "ajaxAutocompleteSpaceName";
+    public const string CMD_SHOW_CHAT = "showChat";
+    public const string CMD_SHOW_CHAT_SETTINGS = "showChatSettings";
+    public const string CMD_CREATE_ROOM = "createRoom";
+    public const string CMD_SHOW_CONFIRM_DELETE_ROOM = "showConfirmDeleteRoom";
+    public const string CMD_DELETE_ROOM = "deleteRoom";
+    public const string CMD_SHOW_CHAT_MEMBERS = "showChatMembers";
+    public const string CMD_INVITE_SELECTED_PARTICIPANTS = "inviteSelectedParticipants";
+    public const string CMD_INVITE_PARTICIPANT = "inviteParticipant";
+    public const string CMD_APPLY_MEMBER_TABLE_FILTER = "applyMemberTableFilter";
+    public const string CMD_RESET_MEMBER_TABLE_FILTER = "resetMemberTableFilter";
+    public const string AJAX_CMD_AUTOCOMPLETE_SPACE_NAME = "ajaxAutocompleteSpaceName";
 
-    public const TAB_CHAT = "tab_chat";
-    public const SUB_TAB_CHAT = "sub_tab_chat";
-    public const SUB_TAB_CHAT_SETTINGS = "sub_tab_chat_settings";
-    public const SUB_TAB_MEMBERS = "sub_tab_chat_members";
+    public const string TAB_CHAT = "tab_chat";
+    public const string SUB_TAB_CHAT = "sub_tab_chat";
+    public const string SUB_TAB_CHAT_SETTINGS = "sub_tab_chat_settings";
+    public const string SUB_TAB_MEMBERS = "sub_tab_chat_members";
 
-    public const USER_STATUS_UNKNOWN = "unknown";
-    public const USER_STATUS_NO_INVITE = "notInvite";
-    public const USER_STATUS_INVITE = "invite";
-    public const USER_STATUS_JOIN = "join";
-    public const USER_STATUS_LEAVE = "leave";
-    public const USER_STATUS_BAN = "ban";
-    public const USER_STATUS_QUEUE = "queue";
+    public const string USER_STATUS_UNKNOWN = "unknown";
+    public const string USER_STATUS_NO_INVITE = "notInvite";
+    public const string USER_STATUS_INVITE = "invite";
+    public const string USER_STATUS_JOIN = "join";
+    public const string USER_STATUS_LEAVE = "leave";
+    public const string USER_STATUS_BAN = "ban";
+    public const string USER_STATUS_QUEUE = "queue";
 
     private readonly ilTabsGUI $tabs;
     private readonly ilMatrixChatPlugin $plugin;
-    private readonly CourseSettingsRepository $courseSettingsRepo;
-    private readonly CourseSettings $courseSettings;
-    private readonly int $refId;
+    private readonly CourseSettingsRepository $course_settings_repo;
+    private readonly CourseSettings $course_settings;
+    private readonly int $ref_id;
     private readonly ilAccessHandler $access;
-    private readonly MatrixApi $matrixApi;
-    private readonly QueuedInvitesRepository $queuedInvitesRepo;
+    private readonly MatrixApi $matrix_api;
+    private readonly QueuedInvitesRepository $queued_invites_repo;
     private readonly ilLanguage $lng;
-    private readonly Renderer $uiRenderer;
-    private readonly Factory $uiFactory;
+    private readonly Renderer $ui_renderer;
+    private readonly Factory $ui_factory;
     private readonly \ILIAS\Refinery\Factory $refinery;
-    private readonly WrapperFactory $httpWrapper;
+    private readonly WrapperFactory $http_wrapper;
     private readonly Services $http;
     private readonly ilLogger $logger;
     private readonly ilObjUser $user;
-    private readonly MailTemplatesController $mailTemplatesController;
-    private readonly UiUtil $uiUtil;
+    private readonly MailTemplatesController $mail_templates_controller;
+    private readonly UiUtil $ui_util;
 
-    public function __construct(Container $dic, ControllerHandler $controllerHandler)
+    public function __construct(Container $dic, ControllerHandler $controller_handler)
     {
-        parent::__construct($dic, $controllerHandler);
+        parent::__construct($dic, $controller_handler);
         $this->tabs = $this->dic->tabs();
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->refId = (int) $this->controllerHandler->verifyQueryParameterExists("ref_id");
+        $this->ref_id = (int) $this->controller_handler->verifyQueryParameterExists("ref_id");
         $this->access = $this->dic->access();
-        $this->matrixApi = $this->plugin->getMatrixApi();
+        $this->matrix_api = $this->plugin->getMatrixApi();
         $this->lng = $this->dic->language();
-        $this->uiRenderer = $this->dic->ui()->renderer();
-        $this->uiFactory = $this->dic->ui()->factory();
-        $this->httpWrapper = $this->dic->http()->wrapper();
+        $this->ui_renderer = $this->dic->ui()->renderer();
+        $this->ui_factory = $this->dic->ui()->factory();
+        $this->http_wrapper = $this->dic->http()->wrapper();
         $this->refinery = $this->dic->refinery();
         $this->http = $this->dic->http();
         $this->logger = $this->dic->logger()->root();
         $this->user = $this->dic->user();
-        $this->uiUtil = new UiUtil($this->dic);
+        $this->ui_util = new UiUtil($this->dic);
 
-        $this->courseSettingsRepo = CourseSettingsRepository::getInstance($dic->database());
-        $this->courseSettings = $this->courseSettingsRepo->read($this->refId);
-        $this->queuedInvitesRepo = QueuedInvitesRepository::getInstance();
+        $this->course_settings_repo = new CourseSettingsRepository($dic->database());
+        $this->course_settings = $this->course_settings_repo->read($this->ref_id);
+        $this->queued_invites_repo = new QueuedInvitesRepository($dic->database());
 
-        $this->mailTemplatesController = MailTemplatesController::getInstance($this->controllerHandler);
+        $this->mail_templates_controller = MailTemplatesController::getInstance($this->controller_handler);
     }
 
     public function showChat(): void
@@ -137,70 +136,70 @@ class ChatController extends BaseController
 
         $this->injectTabs(self::TAB_CHAT, self::SUB_TAB_CHAT);
 
-        $userConfig = (new UserConfig($this->user))->load();
+        $user_config = (new UserConfig($this->user))->load();
 
         $room = null;
-        $matrixRoomId = $this->courseSettings->getMatrixRoomId();
-        if ($matrixRoomId) {
-            $room = $this->matrixApi->getRoom($matrixRoomId);
+        $matrix_room_id = $this->course_settings->getMatrixRoomId();
+        if ($matrix_room_id) {
+            $room = $this->matrix_api->getRoom($matrix_room_id);
         }
 
-        if (!$matrixRoomId && $this->checkPermissionOnObject("write", false)) {
-            $this->uiUtil->sendInfo(sprintf(
+        if (!$matrix_room_id && $this->checkPermissionOnObject("write", false)) {
+            $this->ui_util->sendInfo(sprintf(
                 $this->plugin->txt("matrix.room.notYetConfigured"),
-                $this->lng->txt(ilObject::_lookupType($this->refId)),
+                $this->lng->txt(ilObject::_lookupType($this->ref_id)),
                 $this->getCommandLink(self::CMD_SHOW_CHAT_SETTINGS, [
-                    "ref_id" => $this->courseSettings->getCourseId()
+                    "ref_id" => $this->course_settings->getCourseId()
                 ]),
                 $this->plugin->txt("matrix.chat.settings")
             ));
         }
 
-        $localUserConfigController = LocalUserConfigController::getInstance($this->controllerHandler);
-        $externalUserConfigController = ExternalUserConfigController::getInstance($this->controllerHandler);
+        $local_user_config_controller = LocalUserConfigController::getInstance($this->controller_handler);
+        $external_user_config_controller = ExternalUserConfigController::getInstance($this->controller_handler);
 
         $this->ctrl->clearParameterByClass(ilMatrixChatUIHookGUI::class, "ref_id");
         $this->ctrl->clearParameterByClass(ilUIPluginRouterGUI::class, "ref_id");
 
-        $toChatSettingsButtonLink = (int) $this->user->getAuthMode(true) === ilAuthUtils::AUTH_LOCAL
-            ? $localUserConfigController->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
-            : $externalUserConfigController->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG);
+        $to_chat_settings_button_link = (int) $this->user->getAuthMode(true) === ilAuthUtils::AUTH_LOCAL
+            ? $local_user_config_controller->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG)
+            : $external_user_config_controller->getCommandLink(BaseUserConfigController::CMD_SHOW_USER_CHAT_CONFIG);
 
-        if ($userConfig->getMatrixUserId()) {
-            $matrixUser = $this->matrixApi->getUser($userConfig->getMatrixUserId());
-            if (!$matrixUser->isExists()) {
-                $this->uiUtil->sendInfo($this->plugin->txt("matrix.user.account.unknown"));
+        if ($user_config->getMatrixUserId()) {
+            $matrix_user = $this->matrix_api->getUser($user_config->getMatrixUserId());
+            if (!$matrix_user->isExists()) {
+                $this->ui_util->sendInfo($this->plugin->txt("matrix.user.account.unknown"));
             } elseif ($room) {
-                if ($room->isMember($matrixUser)) {
-                    $this->uiUtil->sendInfo(sprintf(
+                if ($room->isMember($matrix_user)) {
+                    $this->ui_util->sendInfo(sprintf(
                         $this->plugin->txt("matrix.user.account.joined"),
-                        $matrixUser->getId()
+                        $matrix_user->getId()
                     ));
                 } else {
-                    $this->uiUtil->sendInfo(sprintf(
+                    $this->ui_util->sendInfo(sprintf(
                         $this->plugin->txt("matrix.user.account.invited"),
-                        $matrixUser->getId()
+                        $matrix_user->getId()
                     ));
                 }
             }
-            $toChatSettingsButton = $this->uiFactory->button()->standard(
+            $to_chat_settings_button = $this->ui_factory->button()->standard(
                 $this->plugin->txt("matrix.user.account.changeMatrixAccountSettings"),
-                $toChatSettingsButtonLink
+                $to_chat_settings_button_link
             );
         } else {
-            $this->uiUtil->sendInfo($this->plugin->txt("matrix.user.account.unconfigured"));
-            $toChatSettingsButton = $this->uiFactory->button()->standard(
+            $this->ui_util->sendInfo($this->plugin->txt("matrix.user.account.unconfigured"));
+            $to_chat_settings_button = $this->ui_factory->button()->standard(
                 $this->plugin->txt("matrix.user.account.setupMatrixAccount"),
-                $toChatSettingsButtonLink
+                $to_chat_settings_button_link
             );
         }
 
-        $this->renderToMainTemplate($this->uiRenderer->render($toChatSettingsButton) . "<br><br>" . $this->plugin->getPluginConfig()->getPageDesignerText());
+        $this->renderToMainTemplate($this->ui_renderer->render($to_chat_settings_button) . "<br><br>" . $this->plugin->getPluginConfig()->getPageDesignerText());
     }
 
     public function applyMemberTableFilter(): void
     {
-        $table = new ChatMemberTable($this->refId, $this);
+        $table = new ChatMemberTable($this->ref_id, $this);
         $table->writeFilterToSession();
         $table->resetOffset();
         $this->showChatMembers();
@@ -208,7 +207,7 @@ class ChatController extends BaseController
 
     public function resetMemberTableFilter(): void
     {
-        $table = new ChatMemberTable($this->refId, $this);
+        $table = new ChatMemberTable($this->ref_id, $this);
         $table->resetOffset();
         $table->resetFilter();
         $this->showChatMembers();
@@ -221,15 +220,15 @@ class ChatController extends BaseController
 
         $this->injectTabs(self::TAB_CHAT, self::SUB_TAB_CHAT_SETTINGS);
 
-        $matrixRoomId = $this->courseSettings->getMatrixRoomId();
+        $matrix_room_id = $this->course_settings->getMatrixRoomId();
 
         if (!$form) {
             $form = new ChatSettingsForm(
                 $this,
-                $this->refId,
-                $matrixRoomId,
+                $this->ref_id,
+                $matrix_room_id,
                 $this->plugin->getPluginConfig()->getMatrixSpaceName(),
-                $this->courseSettings->getMatrixSpaceId()
+                $this->course_settings->getMatrixSpaceId()
             );
 
             $form->setValuesByArray([
@@ -248,16 +247,16 @@ class ChatController extends BaseController
 
         $this->injectTabs(self::TAB_CHAT, self::SUB_TAB_MEMBERS);
 
-        $table = new ChatMemberTable($this->refId, $this);
+        $table = new ChatMemberTable($this->ref_id, $this);
 
         $room = null;
-        if ($this->courseSettings->getMatrixRoomId()) {
-            $room = $this->matrixApi->getRoom($this->courseSettings->getMatrixRoomId());
+        if ($this->course_settings->getMatrixRoomId()) {
+            $room = $this->matrix_api->getRoom($this->course_settings->getMatrixRoomId());
         }
 
         if (!$room) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.chat.room.notFound"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.chat.room.notFound"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
         }
 
         $table->setData($table->buildTableData($this->getChatMembers($room)));
@@ -270,108 +269,108 @@ class ChatController extends BaseController
         $this->checkPermissionOnObject("write");
         $this->checkChatActivatedForObject();
 
-        if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->refId))) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.chat.invite.notPossible.objectOffline"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->ref_id))) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.chat.invite.notPossible.objectOffline"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        $userIds = $this->httpWrapper->post()->retrieve(
-            "userId",
+        $user_ids = $this->http_wrapper->post()->retrieve(
+            "user_id",
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->listOf($this->refinery->kindlyTo()->int()),
                 $this->refinery->always([])
             ])
         );
 
-        if ($userIds === []) {
-            $this->uiUtil->sendSuccess($this->plugin->txt("matrix.user.account.invite.multiple.success"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        if ($user_ids === []) {
+            $this->ui_util->sendSuccess($this->plugin->txt("matrix.user.account.invite.multiple.success"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
         $space = null;
         $room = null;
 
-        if ($this->courseSettings->getMatrixSpaceId()) {
-            $space = $this->matrixApi->getSpace($this->courseSettings->getMatrixSpaceId());
+        if ($this->course_settings->getMatrixSpaceId()) {
+            $space = $this->matrix_api->getSpace($this->course_settings->getMatrixSpaceId());
             if (!$space) {
-                $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
-                $this->uiUtil->sendInfo($this->plugin->txt("config.space.status.disconnected"));
-                $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+                $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
+                $this->ui_util->sendInfo($this->plugin->txt("config.space.status.disconnected"));
+                $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
             }
         }
 
-        if ($this->courseSettings->getMatrixRoomId()) {
-            $room = $this->matrixApi->getRoom($this->courseSettings->getMatrixRoomId());
+        if ($this->course_settings->getMatrixRoomId()) {
+            $room = $this->matrix_api->getRoom($this->course_settings->getMatrixRoomId());
         } else {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
-            $this->uiUtil->sendInfo($this->plugin->txt("config.room.status.disconnected"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
+            $this->ui_util->sendInfo($this->plugin->txt("config.room.status.disconnected"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
         if (!$room) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
-            $this->uiUtil->sendInfo($this->plugin->txt("config.room.status.faulty"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
+            $this->ui_util->sendInfo($this->plugin->txt("config.room.status.faulty"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        $participants = ilParticipants::getInstance($this->refId);
+        $participants = ilParticipants::getInstance($this->ref_id);
 
-        $mailErrors = [];
-        $inviteFailed = false;
-        foreach ($userIds as $userId) {
-            if (!ilParticipants::_isParticipant($this->refId, $userId)) {
-                $this->logger->warning("Unable to invite user with id '$userId' to room '{$room->getId()}'. User is not a member of the Course/Group with id '$this->refId'");
+        $mail_errors = [];
+        $invite_failed = false;
+        foreach ($user_ids as $user_id) {
+            if (!ilParticipants::_isParticipant($this->ref_id, $user_id)) {
+                $this->logger->warning("Unable to invite user with id '$user_id' to room '{$room->getId()}'. User is not a member of the Course/Group with id '$this->ref_id'");
                 continue;
             }
             try {
-                $user = new ilObjUser($userId);
+                $user = new ilObjUser($user_id);
             } catch (Throwable) {
-                $inviteFailed = true;
-                $this->logger->warning("Unable to invite user with id '$userId', No User seems to exist with that id");
+                $invite_failed = true;
+                $this->logger->warning("Unable to invite user with id '$user_id', No User seems to exist with that id");
                 continue;
             }
 
-            $userConfig = (new UserConfig($user))->load();
+            $user_config = (new UserConfig($user))->load();
 
-            $matrixUser = null;
+            $matrix_user = null;
 
-            $matrixUserId = $userConfig->getMatrixUserId();
-            if ($matrixUserId) {
-                $matrixUser = $this->matrixApi->getUser($matrixUserId);
+            $matrix_user_id = $user_config->getMatrixUserId();
+            if ($matrix_user_id) {
+                $matrix_user = $this->matrix_api->getUser($matrix_user_id);
             }
 
             $this->plugin->inviteParticipant(
                 $user,
-                $this->refId,
-                $matrixUser,
+                $this->ref_id,
+                $matrix_user,
                 $room,
                 $space,
                 $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()),
                 false
             );
 
-            $mailError = $this->mailTemplatesController->sendMail(
-                $this->refId,
+            $mail_error = $this->mail_templates_controller->sendMail(
+                $this->ref_id,
                 $user,
-                $matrixUser
+                $matrix_user
                     ? MailTemplatesController::TEMPLATE_MATRIX_ACCOUNT
                     : MailTemplatesController::TEMPLATE_NO_MATRIX_ACCOUNT,
                 $user->getLanguage()
             );
-            if ($mailError) {
-                $mailErrors[] = $mailError;
+            if ($mail_error) {
+                $mail_errors[] = $mail_error;
             }
         }
 
-        if ($inviteFailed) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
+        if ($invite_failed) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.multiple.failure"));
         } else {
-            $this->uiUtil->sendSuccess($this->plugin->txt("matrix.user.account.invite.multiple.success"));
+            $this->ui_util->sendSuccess($this->plugin->txt("matrix.user.account.invite.multiple.success"));
         }
 
-        $this->mailTemplatesController->showMailErrors($mailErrors);
+        $this->mail_templates_controller->showMailErrors($mail_errors);
 
-        $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
     }
 
     public function inviteParticipant(): void
@@ -379,82 +378,82 @@ class ChatController extends BaseController
         $this->checkPermissionOnObject("write");
         $this->checkChatActivatedForObject();
 
-        $userId = $this->httpWrapper->query()->retrieve(
-            "userId",
+        $user_id = $this->http_wrapper->query()->retrieve(
+            "user_id",
             $this->refinery->byTrying([
                 $this->refinery->kindlyTo()->int(),
                 $this->refinery->always(null)
             ])
         );
 
-        if (!$userId) {
-            $this->uiUtil->sendFailure(sprintf(
+        if (!$user_id) {
+            $this->ui_util->sendFailure(sprintf(
                 $this->plugin->txt("general.plugin.requiredParameterMissing"),
-                "userId"
+                "user_id"
             ));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        if (!ilParticipants::_isParticipant($this->refId, $userId)) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.failed.userNotMember"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        if (!ilParticipants::_isParticipant($this->ref_id, $user_id)) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.failed.userNotMember"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->refId))) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.chat.invite.notPossible.objectOffline"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        if (ilObject::lookupOfflineStatus(ilObject::_lookupObjId($this->ref_id))) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.chat.invite.notPossible.objectOffline"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
         $space = null;
         $room = null;
 
-        if ($this->courseSettings->getMatrixSpaceId()) {
-            $space = $this->matrixApi->getSpace($this->courseSettings->getMatrixSpaceId());
+        if ($this->course_settings->getMatrixSpaceId()) {
+            $space = $this->matrix_api->getSpace($this->course_settings->getMatrixSpaceId());
             if (!$space) {
-                $this->uiUtil->sendFailure($this->plugin->txt("config.space.status.faulty"));
-                $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+                $this->ui_util->sendFailure($this->plugin->txt("config.space.status.faulty"));
+                $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
             }
         }
 
-        if ($this->courseSettings->getMatrixRoomId()) {
-            $room = $this->matrixApi->getRoom($this->courseSettings->getMatrixRoomId());
+        if ($this->course_settings->getMatrixRoomId()) {
+            $room = $this->matrix_api->getRoom($this->course_settings->getMatrixRoomId());
         } else {
-            $this->uiUtil->sendFailure($this->plugin->txt("config.room.status.disconnected"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("config.room.status.disconnected"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
         if (!$room) {
-            $this->uiUtil->sendFailure($this->plugin->txt("config.room.status.faulty"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("config.room.status.faulty"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
         try {
-            $user = new ilObjUser($userId);
+            $user = new ilObjUser($user_id);
         } catch (Throwable) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
             return;
         }
 
-        $userConfig = (new UserConfig($user))->load();
+        $user_config = (new UserConfig($user))->load();
 
-        $matrixUser = null;
-        if ($userConfig->getMatrixUserId()) {
-            $matrixUser = $this->matrixApi->getUser($userConfig->getMatrixUserId());
+        $matrix_user = null;
+        if ($user_config->getMatrixUserId()) {
+            $matrix_user = $this->matrix_api->getUser($user_config->getMatrixUserId());
         }
 
-        if (!$matrixUser) {
+        if (!$matrix_user) {
             $this->logger->info("Unable to invite user to room '{$room->getId()}'. User to be invited has not configured a matrix user yet.");
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        $participants = ilParticipants::getInstance($this->refId);
+        $participants = ilParticipants::getInstance($this->ref_id);
 
         $invited = $this->plugin->inviteParticipant(
             $user,
-            $this->refId,
-            $matrixUser,
+            $this->ref_id,
+            $matrix_user,
             $room,
             $space,
             $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()),
@@ -462,49 +461,49 @@ class ChatController extends BaseController
         );
 
         if (!$invited) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.user.account.invite.failed"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
         }
 
-        $mailError = $this->mailTemplatesController->sendMail(
-            $this->refId,
+        $mail_error = $this->mail_templates_controller->sendMail(
+            $this->ref_id,
             $user,
-            $matrixUser
+            $matrix_user
                 ? MailTemplatesController::TEMPLATE_MATRIX_ACCOUNT
                 : MailTemplatesController::TEMPLATE_NO_MATRIX_ACCOUNT,
             $user->getLanguage()
         );
-        $this->mailTemplatesController->showMailErrors($mailError ? [$mailError] : []);
+        $this->mail_templates_controller->showMailErrors($mail_error ? [$mail_error] : []);
 
-        $this->uiUtil->sendSuccess($this->plugin->txt("matrix.user.account.invite.success"));
-        $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->refId]);
+        $this->ui_util->sendSuccess($this->plugin->txt("matrix.user.account.invite.success"));
+        $this->redirectToCommand(self::CMD_SHOW_CHAT_MEMBERS, ["ref_id" => $this->ref_id]);
     }
 
     /** @return ChatMember[] */
     protected function getChatMembers(MatrixRoom $room): array
     {
-        $chatMembers = [];
-        $participants = ilParticipants::getInstance($this->courseSettings->getCourseId());
-        $isCrs = $participants instanceof ilCourseParticipants;
-        foreach ($participants->getParticipants() as $participantId) {
-            $participantId = (int) $participantId;
-            $user = new ilObjUser($participantId);
-            $userConfig = (new UserConfig($user))->load();
+        $chat_members = [];
+        $participants = ilParticipants::getInstance($this->course_settings->getCourseId());
+        $is_crs = $participants instanceof ilCourseParticipants;
+        foreach ($participants->getParticipants() as $participant_id) {
+            $participant_id = (int) $participant_id;
+            $user = new ilObjUser($participant_id);
+            $user_config = (new UserConfig($user))->load();
 
-            $roleText = $this->lng->txt($isCrs ? "il_crs_member" : "il_grp_member");
-            if ($participants->isTutor($participantId)) {
-                $roleText = $this->lng->txt("il_crs_tutor");
+            $role_text = $this->lng->txt($is_crs ? "il_crs_member" : "il_grp_member");
+            if ($participants->isTutor($participant_id)) {
+                $role_text = $this->lng->txt("il_crs_tutor");
             }
-            if ($participants->isAdmin($participantId)) {
-                $roleText = $this->lng->txt($isCrs ? "il_crs_admin" : "il_grp_admin");
+            if ($participants->isAdmin($participant_id)) {
+                $role_text = $this->lng->txt($is_crs ? "il_crs_admin" : "il_grp_admin");
             }
 
-            if ($room->isMember($userConfig->getMatrixUserId())) {
+            if ($room->isMember($user_config->getMatrixUserId())) {
                 $status = self::USER_STATUS_JOIN;
             } else {
-                $status = $this->matrixApi->getStatusOfUserInRoom(
+                $status = $this->matrix_api->getStatusOfUserInRoom(
                     $room,
-                    $userConfig->getMatrixUserId()
+                    $user_config->getMatrixUserId()
                 );
             }
 
@@ -517,22 +516,22 @@ class ChatController extends BaseController
                 true
             )
             ) {
-                $userRoomAddQueue = $this->queuedInvitesRepo->read($user->getId(), $this->refId);
-                if ($userRoomAddQueue) {
+                $user_room_add_queue = $this->queued_invites_repo->read($user->getId(), $this->ref_id);
+                if ($user_room_add_queue) {
                     $status = self::USER_STATUS_QUEUE;
                 }
             }
 
-            $chatMembers[] = new ChatMember(
+            $chat_members[] = new ChatMember(
                 $user->getId(),
                 $user->getFullname(),
                 $user->getLogin(),
-                $roleText,
+                $role_text,
                 $status,
-                $userConfig->getMatrixUserId()
+                $user_config->getMatrixUserId()
             );
         }
-        return $chatMembers;
+        return $chat_members;
     }
 
     public function createRoom(): void
@@ -540,111 +539,112 @@ class ChatController extends BaseController
         $this->checkPermissionOnObject("write");
         $this->checkChatActivatedForObject();
 
-        $pluginConfig = $this->plugin->getPluginConfig();
-        $courseSettings = $this->courseSettings;
-        $form = new ChatSettingsForm($this, $this->refId);
+        $plugin_config = $this->plugin->getPluginConfig();
+        $course_settings = $this->course_settings;
+        $form = new ChatSettingsForm($this, $this->ref_id);
         if (!$form->checkInput()) {
             $form->setValuesByPost();
             $this->showChatSettings($form);
+            return;
         }
 
         $form->setValuesByPost();
 
-        $isIndependent = false;
-        $matrixSpaceId = $this->determineMatrixSpaceId($form, $pluginConfig, $isIndependent);
+        $is_independent = false;
+        $matrix_space_id = $this->determineMatrixSpaceId($form, $plugin_config, $is_independent);
 
-        $matrixRoomId = $courseSettings->getMatrixRoomId();
+        $matrix_room_id = $course_settings->getMatrixRoomId();
         $room = null;
         $space = null;
 
-        if ($matrixRoomId) {
-            $room = $this->matrixApi->getRoom($matrixRoomId);
+        if ($matrix_room_id) {
+            $room = $this->matrix_api->getRoom($matrix_room_id);
         }
 
-        if ($matrixSpaceId) {
-            $space = $this->matrixApi->getSpace($matrixSpaceId);
+        if ($matrix_space_id) {
+            $space = $this->matrix_api->getSpace($matrix_space_id);
         }
 
-        if (!$space && !$isIndependent) {
-            $this->uiUtil->sendFailure($this->plugin->txt("matrix.space.notFound"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+        if (!$space && !$is_independent) {
+            $this->ui_util->sendFailure($this->plugin->txt("matrix.space.notFound"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
         }
 
         if (!$room) {
-            $matrixRoomName = $this->buildRoomPrefix($courseSettings->getCourseId());
-            $room = $this->matrixApi->createRoom(
-                $matrixRoomName,
+            $matrix_room_name = $this->buildRoomPrefix($course_settings->getCourseId());
+            $room = $this->matrix_api->createRoom(
+                $matrix_room_name,
                 $this->plugin->getPluginConfig()->isEnableRoomEncryption(),
                 $space
             );
             if (!$room) {
-                $this->uiUtil->sendFailure(sprintf($this->plugin->txt("matrix.room.creation.failure"), $matrixRoomName));
-                $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+                $this->ui_util->sendFailure(sprintf($this->plugin->txt("matrix.room.creation.failure"), $matrix_room_name));
+                $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
             }
         }
 
-        $courseSettings->setMatrixRoomId($room->getId());
-        $courseSettings->setMatrixSpaceId($matrixSpaceId);
+        $course_settings->setMatrixRoomId($room->getId());
+        $course_settings->setMatrixSpaceId($matrix_space_id);
         try {
-            $this->courseSettingsRepo->save($courseSettings);
+            $this->course_settings_repo->save($course_settings);
         } catch (Exception) {
-            $this->uiUtil->sendFailure($this->plugin->txt("general.update.failed"));
-            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+            $this->ui_util->sendFailure($this->plugin->txt("general.update.failed"));
+            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
         }
 
-        $participants = ilParticipants::getInstance($courseSettings->getCourseId());
-        $objectOffline = ilObject::lookupOfflineStatus(ilObject::_lookupObjId($courseSettings->getCourseId()));
-        $mailErrors = [];
-        foreach ($participants->getParticipants() as $participantId) {
-            $user = new ilObjUser($participantId);
-            $userConfig = (new UserConfig($user))->load();
+        $participants = ilParticipants::getInstance($course_settings->getCourseId());
+        $object_offline = ilObject::lookupOfflineStatus(ilObject::_lookupObjId($course_settings->getCourseId()));
+        $mail_errors = [];
+        foreach ($participants->getParticipants() as $participant_id) {
+            $user = new ilObjUser($participant_id);
+            $user_config = (new UserConfig($user))->load();
 
-            $matrixUserId = $userConfig->getMatrixUserId();
-            if ($matrixUserId) {
-                $matrixUser = $this->matrixApi->getUser($matrixUserId);
+            $matrix_user_id = $user_config->getMatrixUserId();
+            if ($matrix_user_id) {
+                $matrix_user = $this->matrix_api->getUser($matrix_user_id);
             } else {
-                $matrixUser = null;
+                $matrix_user = null;
             }
 
             $this->plugin->inviteParticipant(
                 $user,
-                $courseSettings->getCourseId(),
-                $matrixUser,
+                $course_settings->getCourseId(),
+                $matrix_user,
                 $room,
                 $space,
                 $this->plugin->determinePowerLevelOfParticipant($participants, $user->getId()),
-                $objectOffline
+                $object_offline
             );
 
-            $mailError = $this->mailTemplatesController->sendMail(
-                $this->refId,
+            $mail_error = $this->mail_templates_controller->sendMail(
+                $this->ref_id,
                 $user,
-                $matrixUser
+                $matrix_user
                     ? MailTemplatesController::TEMPLATE_MATRIX_ACCOUNT
                     : MailTemplatesController::TEMPLATE_NO_MATRIX_ACCOUNT,
                 $user->getLanguage()
             );
-            if ($mailError) {
-                $mailErrors[] = $mailError;
+            if ($mail_error) {
+                $mail_errors[] = $mail_error;
             }
         }
 
-        $this->uiUtil->sendSuccess($this->plugin->txt("general.update.success"));
+        $this->ui_util->sendSuccess($this->plugin->txt("general.update.success"));
 
-        $this->mailTemplatesController->showMailErrors($mailErrors);
+        $this->mail_templates_controller->showMailErrors($mail_errors);
 
-        $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+        $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
     }
 
-    protected function buildRoomPrefix(int $objRefId): string
+    protected function buildRoomPrefix(int $obj_ref_id): string
     {
-        $objTitle = ilObject::_lookupTitle(ilObject::_lookupObjId($objRefId));
-        $roomPrefix = $this->plugin->getPluginConfig()->getRoomPrefix();
+        $obj_title = ilObject::_lookupTitle(ilObject::_lookupObjId($obj_ref_id));
+        $room_prefix = $this->plugin->getPluginConfig()->getRoomPrefix();
 
         foreach ($this->plugin->getRoomSchemeVariables() as $key => $value) {
-            $roomPrefix = str_replace("{" . $key . "}", $value, $roomPrefix);
+            $room_prefix = str_replace("{" . $key . "}", $value, $room_prefix);
         }
-        return $roomPrefix . $objTitle;
+        return $room_prefix . $obj_title;
     }
 
     public function showConfirmDeleteRoom(?ConfirmDeleteRoomForm $form = null): void
@@ -653,10 +653,10 @@ class ChatController extends BaseController
         $this->checkChatActivatedForObject();
 
         if (!$form) {
-            $form = new ConfirmDeleteRoomForm($this, $this->refId);
+            $form = new ConfirmDeleteRoomForm($this, $this->ref_id);
         }
-        $this->mainTpl->setContent($form->getHTML());
-        $this->mainTpl->printToStdOut();
+        $this->main_tpl->setContent($form->getHTML());
+        $this->main_tpl->printToStdOut();
     }
 
     public function deleteRoom(): void
@@ -664,7 +664,7 @@ class ChatController extends BaseController
         $this->checkPermissionOnObject("write");
         $this->checkChatActivatedForObject();
 
-        $form = new ConfirmDeleteRoomForm($this, $this->refId);
+        $form = new ConfirmDeleteRoomForm($this, $this->ref_id);
         if (!$form->checkInput()) {
             $form->setValuesByPost();
             $this->showConfirmDeleteRoom($form);
@@ -676,98 +676,104 @@ class ChatController extends BaseController
         $purge = (bool) $form->getInput("purge");
         $block = (bool) $form->getInput("block");
 
-        $room = $this->matrixApi->getRoom($this->courseSettings->getMatrixRoomId());
+        $room = $this->matrix_api->getRoom($this->course_settings->getMatrixRoomId());
 
-        $this->queuedInvitesRepo->deleteAll($this->courseSettings->getCourseId());
+        $this->queued_invites_repo->deleteAll($this->course_settings->getCourseId());
 
         if (!$room) {
-            $this->courseSettings->setMatrixRoomId(null);
-            $this->courseSettings->setMatrixSpaceId(null);
-            if ($this->courseSettingsRepo->save($this->courseSettings)) {
-                $this->uiUtil->sendSuccess(
+            $this->course_settings->setMatrixRoomId(null);
+            $this->course_settings->setMatrixSpaceId(null);
+            if ($this->course_settings_repo->save($this->course_settings)) {
+                $this->ui_util->sendSuccess(
                     $this->plugin->txt("matrix.chat.room.delete.success")
                 );
                 $this->redirectToCommand(
                     self::CMD_SHOW_CHAT_SETTINGS,
-                    ["ref_id" => $this->refId]
+                    ["ref_id" => $this->ref_id]
                 );
             }
         }
 
         if ($room) {
-            $deleteSuccess = $this->matrixApi->deleteRoom($room, "", $purge, $block);
-            if ($deleteSuccess) {
-                $this->courseSettings->setMatrixRoomId(null);
-                $this->courseSettings->setMatrixSpaceId(null);
+            $delete_success = $this->matrix_api->deleteRoom($room, "", $purge, $block);
+            if ($delete_success) {
+                $this->course_settings->setMatrixRoomId(null);
+                $this->course_settings->setMatrixSpaceId(null);
             }
 
-            if ($this->courseSettingsRepo->save($this->courseSettings)) {
-                if ($deleteSuccess) {
-                    $this->uiUtil->sendSuccess($this->plugin->txt("matrix.chat.room.delete.success"));
+            if ($this->course_settings_repo->save($this->course_settings)) {
+                if ($delete_success) {
+                    $this->ui_util->sendSuccess($this->plugin->txt("matrix.chat.room.delete.success"));
                 } else {
-                    $this->uiUtil->sendFailure($this->plugin->txt("matrix.chat.room.delete.failed"));
+                    $this->ui_util->sendFailure($this->plugin->txt("matrix.chat.room.delete.failed"));
                 }
                 $this->redirectToCommand(
                     self::CMD_SHOW_CHAT_SETTINGS,
-                    ["ref_id" => $this->refId]
+                    ["ref_id" => $this->ref_id]
                 );
             }
         }
 
-        $this->uiUtil->sendFailure($this->plugin->txt("matrix.chat.room.delete.failed"));
-        $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+        $this->ui_util->sendFailure($this->plugin->txt("matrix.chat.room.delete.failed"));
+        $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
     }
 
-    public function checkChatActivatedForObject(bool $redirectToInfoScreenOnFail = true): bool
+    public function checkChatActivatedForObject(bool $redirect_to_info_screen_on_fail = true): bool
     {
         $activated = in_array(
-            ilObject::_lookupType($this->refId, true),
+            ilObject::_lookupType($this->ref_id, true),
             $this->plugin->getPluginConfig()->getSupportedObjectTypes(),
             true
         );
 
-        if (!$activated && $redirectToInfoScreenOnFail) {
-            $this->uiUtil->sendFailure($this->lng->txt("permission_denied"));
+        if (!$activated && $redirect_to_info_screen_on_fail) {
+            $this->ui_util->sendFailure($this->lng->txt("permission_denied"));
             $this->redirectToInfoTab();
         }
 
         return $activated;
     }
 
-    public function checkPermissionOnObject(string $permission, bool $redirectToInfoScreenOnFail = true): bool
+    public function checkPermissionOnObject(string $permission, bool $redirect_to_info_screen_on_fail = true): bool
     {
-        $hasAccess = $this->access->checkAccess($permission, "", $this->refId);
-        if (!$hasAccess && $redirectToInfoScreenOnFail) {
-            $this->uiUtil->sendFailure($this->lng->txt("permission_denied"));
+        $has_access = $this->access->checkAccess($permission, "", $this->ref_id);
+        if (!$has_access && $redirect_to_info_screen_on_fail) {
+            $this->ui_util->sendFailure($this->lng->txt("permission_denied"));
             $this->redirectToInfoTab();
         }
 
-        return $hasAccess;
+        return $has_access;
     }
 
     public function ajaxAutocompleteSpaceName(): never
     {
-        $term = $this->httpWrapper->query()->retrieve(
+        $term = $this->http_wrapper->query()->retrieve(
             "term",
-            $this->refinery->kindlyTo()->string()
+            $this->refinery->byTrying([
+                $this->refinery->kindlyTo()->string(),
+                 $this->refinery->always("")
+            ])
         );
-        $autocompleteItems = [];
 
-        foreach ($this->matrixApi->getRooms($term, false, "m.space") as $room) {
-            if ($room->getId() === $this->plugin->getPluginConfig()->getMatrixSpaceId()) {
-                continue;
+        $autocomplete_items = [];
+
+        if ($term && $this->checkPermissionOnObject("write", false)) {
+            foreach ($this->matrix_api->getRooms($term, false, "m.space") as $room) {
+                if ($room->getId() === $this->plugin->getPluginConfig()->getMatrixSpaceId()) {
+                    continue;
+                }
+                $autocomplete_items[] = [
+                    "value" => $room->getId(),
+                    "label" => $room->getName() . " ({$room->getId()})"
+                ];
             }
-            $autocompleteItems[] = [
-                "value" => $room->getId(),
-                "label" => $room->getName() . " ({$room->getId()})"
-            ];
         }
 
         $this->http->saveResponse(
             $this->http->response()->withBody(
                 Streams::ofString(
                     json_encode([
-                        "items" => $autocompleteItems,
+                        "items" => $autocomplete_items,
                         "hasMoreResults" => false
                     ], JSON_THROW_ON_ERROR)
                 )
@@ -775,72 +781,72 @@ class ChatController extends BaseController
         );
         $this->http->sendResponse();
         $this->http->close();
-        exit;
-
     }
 
     public function redirectToInfoTab(): void
     {
-        $this->ctrl->setParameterByClass(ilRepositoryGUI::class, "ref_id", $this->refId);
+        $this->ctrl->setParameterByClass(ilRepositoryGUI::class, "ref_id", $this->ref_id);
         $this->ctrl->redirectByClass(ilRepositoryGUI::class, "view");
     }
 
-    protected function injectTabs(string $activeTab = null, string $activeSubTab = null): void
+    protected function injectTabs(string $active_tab = null, string $active_sub_tab = null): void
     {
-        $this->ctrl->setParameterByClass(ilUIPluginRouterGUI::class, "ref_id", $this->courseSettings->getCourseId());
+        $this->ctrl->setParameterByClass(ilUIPluginRouterGUI::class, "ref_id", $this->course_settings->getCourseId());
         $gui = null;
-        switch (ilObject::_lookupType($this->courseSettings->getCourseId(), true)) {
+        switch (ilObject::_lookupType($this->course_settings->getCourseId(), true)) {
             case "crs":
-                $gui = new ilObjCourseGUI([], $this->courseSettings->getCourseId(), true);
-                $gui->prepareOutput();
-                $gui->setSubTabs("properties");
+                $gui = new ilObjCourseGUI([], $this->course_settings->getCourseId(), true);
                 break;
             case "grp":
-                $gui = new ilObjGroupGUI([], $this->courseSettings->getCourseId(), true);
-                $gui->prepareOutput();
-                $guiRefClass = new ReflectionClass($gui);
-                $setSubTabsMethod = $guiRefClass->getMethod("setSubTabs");
-                $setSubTabsMethod->invoke($gui, "settings");
+                $gui = new ilObjGroupGUI([], $this->course_settings->getCourseId(), true);
                 break;
         }
 
         if ($gui) {
-            $reflectionMethod = new ReflectionMethod($gui, "setTitleAndDescription");
-            $reflectionMethod->invoke($gui);
+            $reflection_method = new ReflectionMethod($gui, "setTitleAndDescription");
+            $reflection_method->invoke($gui);
         }
 
         if ($this->checkChatActivatedForObject()) {
             $this->tabs->clearSubTabs();
 
+            $this->tabs->setBackTarget(
+                $this->lng->txt("back"),
+                $this->ctrl->getLinkTargetByClass([ilRepositoryGUI::class, $gui::class], 'edit')
+            );
+
             $this->tabs->addTab(
                 self::TAB_CHAT,
                 $this->plugin->txt("chat"),
                 $this->getCommandLink(self::CMD_SHOW_CHAT, [
-                    "ref_id" => $this->refId
+                    "ref_id" => $this->ref_id
                 ])
             );
             $this->tabs->addSubTab(
                 self::SUB_TAB_CHAT,
                 $this->plugin->txt("chat"),
                 $this->getCommandLink(self::CMD_SHOW_CHAT, [
-                    "ref_id" => $this->refId
+                    "ref_id" => $this->ref_id
                 ])
             );
 
             if ($this->checkPermissionOnObject("write", false)) {
-                $this->tabs->addSubTab(
-                    self::SUB_TAB_MEMBERS,
-                    $this->plugin->txt("matrix.chat.members"),
-                    $this->getCommandLink(self::CMD_SHOW_CHAT_MEMBERS, [
-                        "ref_id" => $this->courseSettings->getCourseId()
-                    ])
-                );
+
+                if ($this->course_settings->getMatrixRoomId()) {
+                    $this->tabs->addSubTab(
+                        self::SUB_TAB_MEMBERS,
+                        $this->plugin->txt("matrix.chat.members"),
+                        $this->getCommandLink(self::CMD_SHOW_CHAT_MEMBERS, [
+                            "ref_id" => $this->course_settings->getCourseId()
+                        ])
+                    );
+                }
 
                 $this->tabs->addSubTab(
                     self::SUB_TAB_CHAT_SETTINGS,
                     $this->plugin->txt("matrix.chat.settings"),
                     $this->getCommandLink(self::CMD_SHOW_CHAT_SETTINGS, [
-                        "ref_id" => $this->courseSettings->getCourseId()
+                        "ref_id" => $this->course_settings->getCourseId()
                     ])
                 );
             }
@@ -848,12 +854,12 @@ class ChatController extends BaseController
             $this->tabs->setForcePresentationOfSingleTab(true);
         }
 
-        if ($activeTab) {
-            $this->tabs->activateTab($activeTab);
+        if ($active_tab) {
+            $this->tabs->activateTab($active_tab);
         }
 
-        if ($activeSubTab) {
-            $this->tabs->activateSubTab($activeSubTab);
+        if ($active_sub_tab) {
+            $this->tabs->activateSubTab($active_sub_tab);
         }
     }
 
@@ -862,37 +868,37 @@ class ChatController extends BaseController
         return [ilUIPluginRouterGUI::class, ilMatrixChatUIHookGUI::class];
     }
 
-    private function determineMatrixSpaceId(ChatSettingsForm $form, PluginConfig $pluginConfig, bool &$isIndependent): ?string
+    private function determineMatrixSpaceId(ChatSettingsForm $form, PluginConfig $plugin_config, bool &$is_independent): ?string
     {
-        $roomCreationLocation = RoomCreationLocation::from($form->getInput("roomCreationLocation"));
+        $room_creation_location = RoomCreationLocation::from($form->getInput("roomCreationLocation"));
 
-        switch ($roomCreationLocation) {
+        switch ($room_creation_location) {
             case RoomCreationLocation::INDEPENDENT:
-                $isIndependent = true;
+                $is_independent = true;
                 return null;
             case RoomCreationLocation::SPACE:
-                $spaceSelection = SpaceSelection::from($form->getInput("spaceSelection"));
+                $space_selection = SpaceSelection::from($form->getInput("spaceSelection"));
 
-                switch ($spaceSelection) {
+                switch ($space_selection) {
                     case SpaceSelection::GENERAL:
-                        return $pluginConfig->getMatrixSpaceId();
+                        return $plugin_config->getMatrixSpaceId();
                     case SpaceSelection::CUSTOM:
                         $title = $form->getInput("customSpaceTitle");
 
                         if (
                             str_starts_with($title, "!")
-                            && str_ends_with($title, ":" . $pluginConfig->getMatrixServerName())
+                            && str_ends_with($title, ":" . $plugin_config->getMatrixServerName())
                         ) {
                             return $title;
                         }
 
-                        $matrixSpace = $this->matrixApi->createSpace($title);
-                        if (!$matrixSpace) {
-                            $this->uiUtil->sendFailure(sprintf($this->plugin->txt("matrix.room.creation.failure"), $title));
-                            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->refId]);
+                        $matrix_space = $this->matrix_api->createSpace($title);
+                        if (!$matrix_space) {
+                            $this->ui_util->sendFailure(sprintf($this->plugin->txt("matrix.room.creation.failure"), $title));
+                            $this->redirectToCommand(self::CMD_SHOW_CHAT_SETTINGS, ["ref_id" => $this->ref_id]);
                             return null;
                         }
-                        return $matrixSpace->getId();
+                        return $matrix_space->getId();
                 }
 
                 break;

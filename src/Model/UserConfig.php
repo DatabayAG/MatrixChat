@@ -35,7 +35,7 @@ class UserConfig extends UserPrefConfig
         return $this->authMethod;
     }
 
-    public function setAuthMethod(string $authMethod): UserConfig
+    public function setAuthMethod(string $authMethod): self
     {
         $this->authMethod = $authMethod;
         return $this;
@@ -46,7 +46,7 @@ class UserConfig extends UserPrefConfig
         return $this->matrixUserId;
     }
 
-    public function setMatrixUserId(string $matrixUserId): UserConfig
+    public function setMatrixUserId(string $matrixUserId): self
     {
         $this->matrixUserId = $matrixUserId;
         return $this;

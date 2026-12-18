@@ -28,24 +28,24 @@ class ChatPageDesignerForm extends ilPropertyFormGUI
 {
     private readonly ilMatrixChatPlugin $plugin;
     private readonly Container $dic;
-    private readonly ilGlobalTemplateInterface $mainTpl;
+    private readonly ilGlobalTemplateInterface $main_tpl;
 
     public function __construct()
     {
         parent::__construct();
         $this->plugin = ilMatrixChatPlugin::getInstance();
         $this->dic = $this->plugin->dic;
-        $this->mainTpl = $this->dic->ui()->mainTemplate();
+        $this->main_tpl = $this->dic->ui()->mainTemplate();
 
-        $chatPageText = new ilTextAreaInputGUI(
+        $chat_page_text = new ilTextAreaInputGUI(
             $this->plugin->txt("config.pageDesignerText.title"),
             "pageDesignerText"
         );
-        $chatPageText->setRteTagSet("full");
-        $chatPageText->setUseRte(true);
-        $chatPageText->setInfo($this->plugin->txt("config.pageDesignerText.info"));
+        $chat_page_text->setRteTagSet("full");
+        $chat_page_text->setUseRte(true);
+        $chat_page_text->setInfo($this->plugin->txt("config.pageDesignerText.info"));
 
-        $this->addItem($chatPageText);
+        $this->addItem($chat_page_text);
 
         $this->setFormAction(
             $this->ctrl->getFormActionByClass(

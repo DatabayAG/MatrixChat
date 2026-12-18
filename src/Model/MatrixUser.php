@@ -19,12 +19,12 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 
 class MatrixUser
 {
-    private string $accessToken = "";
-    private string $deviceId = "ilias_auth_verification";
+    private string $access_token = "";
+    private string $device_id = "ilias_auth_verification";
 
     public function __construct(
         private readonly string $id,
-        private readonly string $displayName,
+        private readonly string $display_name,
         private readonly bool $exists
     ) {
     }
@@ -36,23 +36,23 @@ class MatrixUser
 
     public function getDisplayName(): string
     {
-        return $this->displayName;
+        return $this->display_name;
     }
 
     public function getAccessToken(): string
     {
-        return $this->accessToken;
+        return $this->access_token;
     }
 
-    public function setAccessToken(string $accessToken): MatrixUser
+    public function setAccessToken(string $access_token): self
     {
-        $this->accessToken = $accessToken;
+        $this->access_token = $access_token;
         return $this;
     }
 
     public function getDeviceId(): string
     {
-        return $this->deviceId;
+        return $this->device_id;
     }
 
     public function isExists(): bool
@@ -60,9 +60,9 @@ class MatrixUser
         return $this->exists;
     }
 
-    public function setDeviceId(string $deviceId): MatrixUser
+    public function setDeviceId(string $device_id): self
     {
-        $this->deviceId = $deviceId;
+        $this->device_id = $device_id;
         return $this;
     }
 }

@@ -27,11 +27,11 @@ class LocalUserConfigForm extends BaseUserConfigForm
     public function __construct(
         LocalUserConfigController $controller,
         ilObjUser $user,
-        ?string $matrixAccountId = null,
-        ?string $selectedAccountOption = null,
-        bool $usernameAvailable = false
+        ?string $matrix_account_id = null,
+        ?string $selected_account_option = null,
+        bool $username_available = false
     ) {
-        parent::__construct($controller, $user, $matrixAccountId, $selectedAccountOption, $usernameAvailable);
+        parent::__construct($controller, $user, $matrix_account_id, $selected_account_option, $username_available);
     }
 
     protected function showCommandButton(bool $reset = false): void
@@ -53,40 +53,40 @@ class LocalUserConfigForm extends BaseUserConfigForm
 
     public function getCreateOnConfiguredHomeserverOption(): ilRadioOption
     {
-        $radioOption = new ilRadioOption(
+        $radio_option = new ilRadioOption(
             $this->plugin->txt("config.user.method.createOnConfiguredHomeserver"),
             PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER
         );
 
-        $radioOption->addSubItem($this->getConnectedMatrixHomeserverInput());
-        $matrixAccountInput = $this->getMatrixAccountInput(
+        $radio_option->addSubItem($this->getConnectedMatrixHomeserverInput());
+        $matrix_account_input = $this->getMatrixAccountInput(
             "matrix.user.name",
             "matrixUsername",
             true
         );
-        $matrixAccountInput->setInfo($this->plugin->txt("matrix.user.name.info"));
-        $radioOption->addSubItem($matrixAccountInput);
+        $matrix_account_input->setInfo($this->plugin->txt("matrix.user.name.info"));
+        $radio_option->addSubItem($matrix_account_input);
 
-        return $radioOption;
+        return $radio_option;
     }
 
     public function getSpecifyOtherMatrixAccountOption(): ilRadioOption
     {
-        $radioOption = new ilRadioOption(
+        $radio_option = new ilRadioOption(
             $this->plugin->txt("config.user.method.specifyOtherMatrixAccount"),
             PluginConfigForm::SPECIFY_OTHER_MATRIX_ACCOUNT
         );
 
-        $radioOption->addSubItem($this->getMatrixAccountInput(
+        $radio_option->addSubItem($this->getMatrixAccountInput(
             "config.user.method.specifyOtherMatrixAccount.accountName",
             "matrixAccount"
         ));
-        return $radioOption;
+        return $radio_option;
     }
 
-    protected function onAuthenticated(string $selectedAccountOption): bool
+    protected function onAuthenticated(string $selected_account_option): bool
     {
-        if ($selectedAccountOption === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
+        if ($selected_account_option === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
             $this->addItem($this->getConnectedMatrixHomeserverInput());
             $this->addItem($this->getMatrixAccountInput("matrix.user.account", "matrixAccount", true));
 

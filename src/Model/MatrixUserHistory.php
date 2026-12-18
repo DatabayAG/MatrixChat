@@ -25,21 +25,21 @@ use DateTime;
 class MatrixUserHistory
 {
     private int $id;
-    private DateTime $createdAt;
+    private DateTime $created_at;
 
-    public function __construct(private readonly int $userId, private readonly string $matrixUserId)
+    public function __construct(private readonly int $user_id, private readonly string $matrix_user_id)
     {
     }
 
-    public function setId(int $id): MatrixUserHistory
+    public function setId(int $id): self
     {
         $this->id = $id;
         return $this;
     }
 
-    public function setCreatedAt(DateTime $createdAt): MatrixUserHistory
+    public function setCreatedAt(DateTime $created_at): self
     {
-        $this->createdAt = $createdAt;
+        $this->created_at = $created_at;
         return $this;
     }
 
@@ -50,16 +50,16 @@ class MatrixUserHistory
 
     public function getUserId(): int
     {
-        return $this->userId;
+        return $this->user_id;
     }
 
     public function getMatrixUserId(): string
     {
-        return $this->matrixUserId;
+        return $this->matrix_user_id;
     }
 
     public function getCreatedAt(): DateTime
     {
-        return $this->createdAt;
+        return $this->created_at;
     }
 }

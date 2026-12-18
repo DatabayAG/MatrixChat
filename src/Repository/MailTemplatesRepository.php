@@ -26,56 +26,41 @@ use ilMatrixChatPlugin;
 
 class MailTemplatesRepository
 {
-    private static ?MailTemplatesRepository $instance = null;
+    public const string TABLE_NAME = "mcc_mail_templates";
+
     protected ilDBInterface $db;
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_mail_templates";
-
     /** @var string[] */
-    private readonly array $availableLanguages;
+    private readonly array $available_languages;
     private readonly ilLanguage $lng;
 
-    public function __construct(?ilDBInterface $db = null, ?array $availableLanguages = null)
+    public function __construct(?ilDBInterface $db = null, ?ilLanguage $lng = null, ?array $available_languages = null)
     {
         global $DIC;
+        $this->db = $db ?? $DIC->database();
 
-        if ($db) {
-            $this->db = $db;
-        } else {
-            $this->db = $DIC->database();
+        $this->lng = $lng ?? $DIC->language();
+        if (!$available_languages) {
+            $available_languages = $this->lng->getInstalledLanguages();
         }
-
-        $this->lng = $DIC->language();
-        if (!$availableLanguages) {
-            $availableLanguages = $DIC->language()->getInstalledLanguages();
-        }
-        $this->availableLanguages = $availableLanguages;
+        $this->available_languages = $available_languages;
     }
 
-    public static function getInstance(?ilDBInterface $db = null, ?array $availableLanguages = null): self
-    {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db, $availableLanguages);
-    }
-
-    public function exists(string $templateId, string $language): bool
+    public function exists(string $template_id, string $language): bool
     {
         $result = $this->db->queryF(
             "SELECT 1 AS exist FROM " . self::TABLE_NAME . " WHERE template_id = %s AND language = %s",
             [ilDBConstants::T_TEXT, ilDBConstants::T_TEXT],
-            [$templateId, $language]
+            [$template_id, $language]
         );
 
         return (bool) $this->db->fetchAssoc($result);
     }
 
-    public function save(MailTemplate $mailTemplate): bool
+    public function save(MailTemplate $mail_template): bool
     {
-        if ($this->exists($mailTemplate->getTemplateId(), $mailTemplate->getLanguage())) {
-            $mailTemplate->setExists(true);
+        if ($this->exists($mail_template->getTemplateId(), $mail_template->getLanguage())) {
+            $mail_template->setExists(true);
             return $this->db->manipulateF(
                 "UPDATE " . self::TABLE_NAME . " SET "
                     . "subject = %s, "
@@ -90,11 +75,11 @@ class MailTemplatesRepository
                         ilDBConstants::T_TEXT,
                     ],
                 [
-                        $mailTemplate->getSubject(),
-                        $mailTemplate->getContent(),
-                        $mailTemplate->isActive(),
-                        $mailTemplate->getTemplateId(),
-                        $mailTemplate->getLanguage()
+                        $mail_template->getSubject(),
+                        $mail_template->getContent(),
+                        $mail_template->isActive(),
+                        $mail_template->getTemplateId(),
+                        $mail_template->getLanguage()
                     ]
             ) === 1;
         }
@@ -109,30 +94,30 @@ class MailTemplatesRepository
                     ilDBConstants::T_INTEGER
                 ],
             [
-                    $mailTemplate->getTemplateId(),
-                    $mailTemplate->getLanguage(),
-                    $mailTemplate->getSubject(),
-                    $mailTemplate->getContent(),
-                    $mailTemplate->isActive(),
+                    $mail_template->getTemplateId(),
+                    $mail_template->getLanguage(),
+                    $mail_template->getSubject(),
+                    $mail_template->getContent(),
+                    $mail_template->isActive(),
                 ]
         ) === 1;
 
-        $mailTemplate->setExists($result);
+        $mail_template->setExists($result);
         return $result;
     }
 
-    public function read(string $templateId, string $language, bool $returnNewOnNotFound = true): ?MailTemplate
+    public function read(string $template_id, string $language, bool $return_new_on_not_found = true): ?MailTemplate
     {
-        if ($returnNewOnNotFound && !$this->exists($templateId, $language)) {
+        if ($return_new_on_not_found && !$this->exists($template_id, $language)) {
             return $this->constructFallbackNewMailTemplate(
-                $templateId,
+                $template_id,
                 $language
             );
         }
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE template_id = %s AND language = %s",
             [ilDBConstants::T_TEXT, ilDBConstants::T_TEXT],
-            [$templateId, $language]
+            [$template_id, $language]
         );
 
         $data = $this->db->fetchAssoc($result);
@@ -144,7 +129,7 @@ class MailTemplatesRepository
     }
 
     /** @return array<string, array<string, MailTemplate>> */
-    public function readAllMappedByLanguageAndTemplateId(bool $addMissing = true): array
+    public function readAllMappedByLanguageAndTemplateId(bool $add_missing = true): array
     {
         $result = $this->db->query("SELECT * FROM " . self::TABLE_NAME);
 
@@ -154,29 +139,29 @@ class MailTemplatesRepository
             $data[] = $this->map($row);
         }
 
-        /** @var array<string, array<string, MailTemplate>> $languageMappedData */
-        $languageMappedData = [];
-        foreach ($data as $mailTemplate) {
-            $languageMappedData[$mailTemplate->getLanguage()][$mailTemplate->getTemplateId()] = $mailTemplate;
+        /** @var array<string, array<string, MailTemplate>> $language_mapped_data */
+        $language_mapped_data = [];
+        foreach ($data as $mail_template) {
+            $language_mapped_data[$mail_template->getLanguage()][$mail_template->getTemplateId()] = $mail_template;
         }
 
-        if (!$addMissing) {
-            return $languageMappedData;
+        if (!$add_missing) {
+            return $language_mapped_data;
         }
 
-        foreach ($this->availableLanguages as $language) {
-            if (!array_key_exists($language, $languageMappedData)) {
-                foreach (MailTemplatesController::SUPPORTED_TEMPLATES as $templateId) {
-                    $languageMappedData[$language][$templateId] = $this->constructFallbackNewMailTemplate(
-                        $templateId,
+        foreach ($this->available_languages as $language) {
+            if (!array_key_exists($language, $language_mapped_data)) {
+                foreach (MailTemplatesController::SUPPORTED_TEMPLATES as $template_id) {
+                    $language_mapped_data[$language][$template_id] = $this->constructFallbackNewMailTemplate(
+                        $template_id,
                         $language
                     );
                 }
             } else {
-                foreach (MailTemplatesController::SUPPORTED_TEMPLATES as $templateId) {
-                    if (!array_key_exists($templateId, $languageMappedData[$language])) {
-                        $languageMappedData[$language][$templateId] = $this->constructFallbackNewMailTemplate(
-                            $templateId,
+                foreach (MailTemplatesController::SUPPORTED_TEMPLATES as $template_id) {
+                    if (!array_key_exists($template_id, $language_mapped_data[$language])) {
+                        $language_mapped_data[$language][$template_id] = $this->constructFallbackNewMailTemplate(
+                            $template_id,
                             $language
                         );
                     }
@@ -184,17 +169,17 @@ class MailTemplatesRepository
             }
         }
 
-        return $languageMappedData;
+        return $language_mapped_data;
     }
 
-    private function constructFallbackNewMailTemplate(string $templateId, string $language): MailTemplate
+    private function constructFallbackNewMailTemplate(string $template_id, string $language): MailTemplate
     {
-        $fallbackText = $this->lng->txtlng("ui_uihk_" . ilMatrixChatPlugin::ID, "ui_uihk_mcc_config.mailTemplates.template.$templateId", $language);
+        $fallback_text = $this->lng->txtlng("ui_uihk_" . ilMatrixChatPlugin::ID, "ui_uihk_mcc_config.mailTemplates.template.$template_id", $language);
         return new MailTemplate(
-            $templateId,
+            $template_id,
             $language,
-            $fallbackText,
-            $fallbackText
+            $fallback_text,
+            $fallback_text
         );
     }
 

@@ -16,30 +16,29 @@
     "classmap": ["./src"]
   },
   "require": {
-    "php": "^8.2 || ^8.3",
+    "php": "^8.3 || ^8.4",
     "symfony/http-client": "^5.4",
     "ext-json": "*",
-    "mbeym/ilias-config-loader": "10.*",
-    "mbeym/user-field-loader": "10.*",
-    "mbeym/controller-handler": "10.*"
+    "mbeym/ilias-config-loader": "11.*",
+    "mbeym/controller-handler": "11.*"
   },
   "require-dev": {
     "roave/security-advisories": "dev-latest",
     "friendsofphp/php-cs-fixer": "^3.12",
     "captainhook/captainhook": "^5.10",
-    "rector/rector": "^2.2"
+    "rector/rector": "^2.2",
+    "captainhook/hook-installer": "^1.0"
   },
   "config": {
-    "classmap-authoritative": true
+    "classmap-authoritative": true,
+    "allow-plugins": {
+      "captainhook/hook-installer": true
+    }
   },
   "repositories": [
     {
       "type": "vcs",
       "url": "https://public-deploy:AN-vXiUY9q8e5ZKetPAw@gitlab.databay.de/mbeym/IliasConfigLoader"
-    },
-    {
-      "type": "vcs",
-      "url": "https://public-deploy:vRKWom9_PbykfxCAo8iv@gitlab.databay.de/mbeym/UserFieldLoader"
     },
     {
       "type": "vcs",

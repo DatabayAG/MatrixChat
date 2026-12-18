@@ -23,7 +23,7 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 class MailTemplate
 {
     public function __construct(
-        private readonly string $templateId,
+        private readonly string $template_id,
         private readonly string $language,
         private readonly string $subject = "",
         private readonly string $content = "",
@@ -34,7 +34,7 @@ class MailTemplate
 
     public function getTemplateId(): string
     {
-        return $this->templateId;
+        return $this->template_id;
     }
 
     public function getLanguage(): string
@@ -57,7 +57,7 @@ class MailTemplate
         return $this->exists;
     }
 
-    public function setExists(bool $exists): MailTemplate
+    public function setExists(bool $exists): self
     {
         $this->exists = $exists;
         return $this;

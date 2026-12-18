@@ -17,19 +17,19 @@ declare(strict_types=1);
 
 namespace ILIAS\Plugin\MatrixChat\Model;
 
-class UserRoomAddQueue
+readonly class UserRoomAddQueue
 {
-    public function __construct(private readonly int $userId, private readonly int $refId)
+    public function __construct(private int $user_id, private int $ref_id)
     {
     }
 
     public function getUserId(): int
     {
-        return $this->userId;
+        return $this->user_id;
     }
 
     public function getRefId(): int
     {
-        return $this->refId;
+        return $this->ref_id;
     }
 }

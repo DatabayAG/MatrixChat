@@ -23,28 +23,14 @@ use ILIAS\Plugin\MatrixChat\Model\CourseSettings;
 
 class CourseSettingsRepository
 {
-    private static ?CourseSettingsRepository $instance = null;
-    protected ilDBInterface $db;
+    public const string TABLE_NAME = "mcc_course_settings";
 
-    /** @var string */
-    protected const TABLE_NAME = "mcc_course_settings";
+    protected ilDBInterface $db;
 
     public function __construct(?ilDBInterface $db = null)
     {
-        if ($db) {
-            $this->db = $db;
-        } else {
-            global $DIC;
-            $this->db = $DIC->database();
-        }
-    }
-
-    public static function getInstance(?ilDBInterface $db = null): self
-    {
-        if (self::$instance) {
-            return self::$instance;
-        }
-        return self::$instance = new self($db);
+        global $DIC;
+        $this->db = $db ?? $DIC->database();
     }
 
     /** @return CourseSettings[] */
@@ -65,40 +51,40 @@ class CourseSettingsRepository
         return $data;
     }
 
-    public function read(int $courseId): CourseSettings
+    public function read(int $course_id): CourseSettings
     {
         $result = $this->db->queryF(
             "SELECT * FROM " . self::TABLE_NAME . " WHERE course_id = %s",
             [ilDBConstants::T_INTEGER],
-            [$courseId]
+            [$course_id]
         );
 
         if ($result->numRows() === 0) {
-            return new CourseSettings($courseId);
+            return new CourseSettings($course_id);
         }
 
         $data = $this->db->fetchAssoc($result);
         return new CourseSettings(
-            $courseId,
+            $course_id,
             $data["matrix_room_id"],
             $data["matrix_space_id"]
         );
     }
 
-    public function exists(int $courseId): bool
+    public function exists(int $course_id): bool
     {
         $result = $this->db->queryF(
             "SELECT course_id FROM " . self::TABLE_NAME . " WHERE course_id = %s",
             [ilDBConstants::T_INTEGER],
-            [$courseId]
+            [$course_id]
         );
 
         return $result->numRows() === 1;
     }
 
-    public function save(CourseSettings $courseSettings): bool
+    public function save(CourseSettings $course_settings): bool
     {
-        if ($this->exists($courseSettings->getCourseId())) {
+        if ($this->exists($course_settings->getCourseId())) {
             return $this->db->manipulateF(
                 "UPDATE " . self::TABLE_NAME . " SET matrix_room_id = %s, matrix_space_id = %s WHERE course_id = %s",
                 [
@@ -107,9 +93,9 @@ class CourseSettingsRepository
                         ilDBConstants::T_INTEGER
                     ],
                 [
-                        $courseSettings->getMatrixRoomId() ?: null,
-                        $courseSettings->getMatrixSpaceId(),
-                        $courseSettings->getCourseId()
+                        $course_settings->getMatrixRoomId() ?: null,
+                        $course_settings->getMatrixSpaceId(),
+                        $course_settings->getCourseId()
                     ]
             ) === 1;
         }
@@ -118,20 +104,20 @@ class CourseSettingsRepository
             "INSERT INTO " . self::TABLE_NAME . " (course_id, matrix_room_id, matrix_space_id) VALUES (%s, %s, %s)",
             [ilDBConstants::T_INTEGER, ilDBConstants::T_TEXT, ilDBConstants::T_TEXT],
             [
-                    $courseSettings->getCourseId(),
-                    $courseSettings->getMatrixRoomId() ?: null,
-                    $courseSettings->getMatrixSpaceId()
+                    $course_settings->getCourseId(),
+                    $course_settings->getMatrixRoomId() ?: null,
+                    $course_settings->getMatrixSpaceId()
                 ]
         ) === 1;
     }
 
-    public function delete(CourseSettings $courseSettings): bool
+    public function delete(CourseSettings $course_settings): bool
     {
         return $this->db->manipulateF(
             "DELETE FROM " . self::TABLE_NAME . " WHERE course_id = %s",
             [ilDBConstants::T_INTEGER],
             [
-                    $courseSettings->getCourseId(),
+                    $course_settings->getCourseId(),
                 ]
         ) === 1;
     }

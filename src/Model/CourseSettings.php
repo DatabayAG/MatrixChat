@@ -20,35 +20,35 @@ namespace ILIAS\Plugin\MatrixChat\Model;
 class CourseSettings
 {
     public function __construct(
-        private readonly int $courseId,
-        private ?string $matrixRoomId = null,
-        private ?string $matrixSpaceId = null,
+        private readonly int $course_id,
+        private ?string $matrix_room_id = null,
+        private ?string $matrix_space_id = null,
     ) {
     }
 
     public function getCourseId(): int
     {
-        return $this->courseId;
+        return $this->course_id;
     }
 
     public function getMatrixRoomId(): ?string
     {
-        return $this->matrixRoomId;
+        return $this->matrix_room_id;
     }
 
-    public function setMatrixRoomId(?string $matrixRoomId): CourseSettings
+    public function setMatrixRoomId(?string $matrix_room_id): self
     {
-        $this->matrixRoomId = $matrixRoomId;
+        $this->matrix_room_id = $matrix_room_id;
         return $this;
     }
 
     public function getMatrixSpaceId(): ?string
     {
-        return $this->matrixSpaceId;
+        return $this->matrix_space_id;
     }
 
-    public function setMatrixSpaceId(?string $matrixSpaceId): void
+    public function setMatrixSpaceId(?string $matrix_space_id): void
     {
-        $this->matrixSpaceId = $matrixSpaceId;
+        $this->matrix_space_id = $matrix_space_id;
     }
 }

@@ -26,18 +26,18 @@ use ilPropertyFormGUI;
 class ConfirmDeleteRoomForm extends ilPropertyFormGUI
 {
     private readonly ilMatrixChatPlugin $plugin;
-    private readonly UiUtil $uiUtil;
+    private readonly UiUtil $ui_util;
 
-    public function __construct(ChatController $controller, int $refId)
+    public function __construct(ChatController $controller, int $ref_id)
     {
         parent::__construct();
         $this->plugin = ilMatrixChatPlugin::getInstance();
-        $this->uiUtil = new UiUtil();
-        $this->uiUtil->sendQuestion($this->plugin->txt("matrix.chat.room.delete.confirm"), false);
+        $this->ui_util = new UiUtil();
+        $this->ui_util->sendQuestion($this->plugin->txt("matrix.chat.room.delete.confirm"), false);
 
         $this->setFormAction($controller->getCommandLink(
             ChatController::CMD_SHOW_CHAT_SETTINGS,
-            ["ref_id" => $refId],
+            ["ref_id" => $ref_id],
             true
         ));
 

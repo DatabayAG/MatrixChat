@@ -25,8 +25,8 @@ use ILIAS\Plugin\MatrixChat\Model\MatrixUserHistory;
 
 class LocalUserConfigController extends BaseUserConfigController
 {
-    public const CMD_SHOW_PASSWORD_CHANGE = "showPasswordChange";
-    public const CMD_SAVE_PASSWORD_CHANGE = "savePasswordChange";
+    public const string CMD_SHOW_PASSWORD_CHANGE = "showPasswordChange";
+    public const string CMD_SAVE_PASSWORD_CHANGE = "savePasswordChange";
 
     public function showUserChatConfig(?BaseUserConfigForm $form = null): void
     {
@@ -35,23 +35,23 @@ class LocalUserConfigController extends BaseUserConfigController
         self::buildPermanentLink(true);
 
         $this->injectTabs(self::TAB_USER_CHAT_CONFIG);
-        $this->mainTpl->loadStandardTemplate();
+        $this->main_tpl->loadStandardTemplate();
 
         if (!$form) {
             $form = new LocalUserConfigForm(
                 $this,
                 $this->user,
-                $this->userConfig->getMatrixUserId(),
-                $this->userConfig->getAuthMethod(),
-                $this->matrixApi->usernameAvailable($this->buildUsername())
+                $this->user_config->getMatrixUserId(),
+                $this->user_config->getAuthMethod(),
+                $this->matrix_api->usernameAvailable($this->buildUsername())
             );
 
             $form->setValuesByArray(array_merge(
-                $this->userConfig->toArray(),
+                $this->user_config->toArray(),
                 [
                     "connectedHomeserver" => $this->plugin->getPluginConfig()->getMatrixServerUrl(),
                     "matrixUsername" => $this->buildUsername(),
-                    "matrixAccount" => $this->userConfig->getMatrixUserId(),
+                    "matrixAccount" => $this->user_config->getMatrixUserId(),
                     "authMethod" => PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER
                 ]
             ), true);
@@ -70,7 +70,7 @@ class LocalUserConfigController extends BaseUserConfigController
             $this->user,
             null,
             null,
-            $this->matrixApi->usernameAvailable($this->buildUsername())
+            $this->matrix_api->usernameAvailable($this->buildUsername())
         );
 
         if (!$form->checkInput()) {
@@ -81,34 +81,34 @@ class LocalUserConfigController extends BaseUserConfigController
 
         $form->setValuesByPost();
 
-        $authMethod = $form->getInput("authMethod");
+        $auth_method = $form->getInput("authMethod");
 
-        $this->userConfig->setAuthMethod($form->getInput("authMethod"));
+        $this->user_config->setAuthMethod($form->getInput("authMethod"));
 
-        if ($authMethod === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
-            $matrixUserId = $this->buildMatrixUserId();
+        if ($auth_method === PluginConfigForm::CREATE_ON_CONFIGURED_HOMESERVER) {
+            $matrix_user_id = $this->buildMatrixUserId();
         } else {
-            $matrixUserId = $form->getInput("matrixAccount");
-            $this->userConfig->setMatrixUserId($matrixUserId)->save();
+            $matrix_user_id = $form->getInput("matrixAccount");
+            $this->user_config->setMatrixUserId($matrix_user_id)->save();
         }
 
-        $this->userConfig
-            ->setMatrixUserId($matrixUserId)
+        $this->user_config
+            ->setMatrixUserId($matrix_user_id)
             ->save();
 
-        $this->uiUtil->sendSuccess($this->plugin->txt("config.user.save.success"));
+        $this->ui_util->sendSuccess($this->plugin->txt("config.user.save.success"));
 
-        if (!$this->matrixUserHistoryRepo->create(new MatrixUserHistory($this->user->getId(), $matrixUserId))) {
+        if (!$this->matrix_user_history_repo->create(new MatrixUserHistory($this->user->getId(), $matrix_user_id))) {
             $this->logger->warning(sprintf(
                 "Unable to create history entry for ilias user with id '%s' setting matrix user to '%s'",
                 $this->user->getId(),
-                $matrixUserId
+                $matrix_user_id
             ));
         }
 
         $result = $this->processUserRoomAddQueue($this->user);
         if ($result) {
-            $this->uiUtil->sendInfo($result);
+            $this->ui_util->sendInfo($result);
         }
         $this->redirectToCommand(self::CMD_SHOW_USER_CHAT_CONFIG);
     }
@@ -119,10 +119,10 @@ class LocalUserConfigController extends BaseUserConfigController
         $this->verifyCorrectController();
 
         $this->injectTabs(self::TAB_USER_CHAT_CONFIG);
-        $this->mainTpl->loadStandardTemplate();
+        $this->main_tpl->loadStandardTemplate();
 
         if (!$form) {
-            $form = new LocalUserPasswordChangeForm($this, $this->userConfig);
+            $form = new LocalUserPasswordChangeForm($this, $this->user_config);
         }
 
         $this->renderToMainTemplate($form->getHTML());
@@ -133,7 +133,7 @@ class LocalUserConfigController extends BaseUserConfigController
         $this->checkPermission();
         $this->verifyCorrectController();
 
-        $form = new LocalUserPasswordChangeForm($this, $this->userConfig);
+        $form = new LocalUserPasswordChangeForm($this, $this->user_config);
 
         if (!$form->checkInput()) {
             $form->setValuesByPost();
@@ -143,22 +143,22 @@ class LocalUserConfigController extends BaseUserConfigController
 
         $form->setValuesByPost();
 
-        $newPassword = $form->getInput("newPassword");
-        $matrixUserId = $this->userConfig->getMatrixUserId();
+        $new_password = $form->getInput("new_password");
+        $matrix_user_id = $this->user_config->getMatrixUserId();
 
-        if (!$this->matrixApi->userExists($matrixUserId)) {
-            $this->uiUtil->sendFailure(
+        if (!$this->matrix_api->userExists($matrix_user_id)) {
+            $this->ui_util->sendFailure(
                 $this->plugin->txt("config.user.changeLocalUserPassword.failure.userNotExist")
             );
             $this->redirectToCommand(self::CMD_SHOW_USER_CHAT_CONFIG);
         }
 
-        if (!$this->matrixApi->changePassword($matrixUserId, $newPassword)) {
-            $this->uiUtil->sendFailure($this->plugin->txt("config.user.changeLocalUserPassword.failure.general"));
+        if (!$this->matrix_api->changePassword($matrix_user_id, $new_password)) {
+            $this->ui_util->sendFailure($this->plugin->txt("config.user.changeLocalUserPassword.failure.general"));
             $this->redirectToCommand(self::CMD_SHOW_USER_CHAT_CONFIG);
         }
 
-        $this->uiUtil->sendSuccess($this->plugin->txt("config.user.changeLocalUserPassword.success"));
+        $this->ui_util->sendSuccess($this->plugin->txt("config.user.changeLocalUserPassword.success"));
         $this->redirectToCommand(self::CMD_SHOW_USER_CHAT_CONFIG);
     }
 
